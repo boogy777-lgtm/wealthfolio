@@ -1,12 +1,14 @@
 # Android testing
 
 Run commands from the repository root. The generated Android project is already
-tracked; there is no need to run `tauri android init` for an existing checkout.
+tracked. Use the clean Linux checkout procedure below to regenerate ignored
+local files when needed.
 
 ## macOS setup
 
-Install Android Studio with SDK platform 36, platform tools, an emulator system
-image, and NDK `28.2.13676358` (the version pinned by the Android project).
+Install Android Studio with SDK platforms 34 and 36, platform tools, an emulator
+system image, and NDK `28.2.13676358` (the version pinned by the Android
+project).
 
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
@@ -74,7 +76,7 @@ Prefer a 16 KB system image to exercise native-library alignment;
 
 ```sh
 pnpm tauri android build --debug --apk --target aarch64
-adb install -r apps/tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+adb install apps/tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 adb shell am start -n com.teymz.wealthfolio/.MainActivity
 ```
 
@@ -119,3 +121,46 @@ git diff --check
 
 Inspect native crash reports with `adb logcat -b crash -d`. Avoid sharing raw
 app logs or database files that contain account details or financial data.
+
+## Reproduce the ARM64 baseline on Linux
+
+Use a fresh checkout, the pinned Node, pnpm and Rust versions, JDK 17, Perl,
+Android SDK platforms 34 and 36, Build Tools 35.0.0 and 36.0.0, and the NDK
+above. The app compiles against API 36, while tauri-plugin-web-auth 1.0.0 needs
+API 34. Set `ANDROID_HOME`, `JAVA_HOME` and `NDK_HOME`. Install `unzip` and add
+platform tools to PATH. Only initialize local Gradle files in a clean checkout.
+The restore below would discard edits to the generated Android project.
+
+```sh
+rustup target add aarch64-linux-android
+pnpm install --frozen-lockfile
+pnpm build:types
+pnpm tauri android init --ci --skip-targets-install
+git restore -- apps/tauri/gen/android
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+pnpm tauri android build --ci --debug --apk --target aarch64 -- --locked
+apk=apps/tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+node scripts/verify-android-debug.mjs "$apk"
+```
+
+The verifier needs the matching `dist` and Cargo output directories. It checks
+ELF architecture, embedded HTML and direct resources, then prints the APK hash.
+Debug signing keys can differ across hosts. Use a dedicated test device without
+an existing Wealthfolio installation. Never uninstall a personal copy for this
+test.
+
+With Vite stopped, install with `adb install "$apk"`, disconnect networking,
+enable airplane mode and remove any test port forwarding. Create a synthetic
+portfolio, select a currency, force-stop and reopen. Check both values and
+navigation. From a private directory outside the checkout, run
+`bash /path/to/scripts/wf01-measure.sh /path/to/build.apk device` (use
+`emulator` for a virtual device). Select a single test device via
+`ANDROID_SERIAL`. The script requests confirmation before five force-stops.
+
+Each run starts on Dashboard. Tap Insights and press Enter when it opens. The
+time includes operator response and adb latency. The script samples main-process
+PSS at one-second intervals for one minute. A missing sample, a request delayed
+by 250 ms or more, or a process restart invalidates the run. Only use results
+with a complete summary. Record the WebView version separately. Compare the same
+profile, device, build mode and measurement method across runs.
