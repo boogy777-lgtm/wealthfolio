@@ -217,6 +217,7 @@ pub struct DatabaseRuntime {
     pub connect_transition: Arc<tokio::sync::RwLock<()>>,
     pub secret_store: Arc<dyn SecretStore>,
     pub finam: Arc<wealthfolio_core::finam::FinamService>,
+    pub finam_registry: wealthfolio_core::finam::provider::DemoRegistry,
     pub finam_transition: tokio::sync::Mutex<()>,
     db_path: String,
     suspended: AtomicBool,
@@ -258,6 +259,11 @@ impl DatabaseRuntime {
         secret_store: Arc<dyn SecretStore>,
         sync_state: Arc<ProfileSyncState>,
     ) -> Self {
+        let finam = Arc::new(wealthfolio_core::finam::FinamService::new(
+            secret_store.clone(),
+            profile_id.to_string(),
+        ));
+        let finam_registry = wealthfolio_core::finam::provider::DemoRegistry::new(finam.clone());
         Self {
             sync_state,
             profile_registry: None,
@@ -266,10 +272,8 @@ impl DatabaseRuntime {
             db_path: paths.database.to_string_lossy().into_owned(),
             suspended: AtomicBool::new(false),
             secret_store: secret_store.clone(),
-            finam: Arc::new(wealthfolio_core::finam::FinamService::new(
-                secret_store.clone(),
-                profile_id.to_string(),
-            )),
+            finam,
+            finam_registry,
             finam_transition: tokio::sync::Mutex::new(()),
             startup_error: Mutex::new(None),
             backup_imports: db::imports::PendingImports::default(),
@@ -628,7 +632,6 @@ impl DatabaseRuntime {
             self.profile_id,
             self.secret_store.clone(),
             self.sync_state.clone(),
-            self.finam.clone(),
         )
         .await
         .map_err(|e| e.to_string())?;
@@ -708,7 +711,6 @@ impl DatabaseRuntime {
             self.profile_id,
             self.secret_store.clone(),
             self.sync_state.clone(),
-            self.finam.clone(),
         )
         .await
         .unwrap();

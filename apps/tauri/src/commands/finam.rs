@@ -8,8 +8,14 @@ pub async fn finam_status(profile: ProfileAccess) -> Result<Status, String> {
 }
 #[tauri::command]
 pub async fn finam_connect(profile: ProfileAccess, key: Option<String>) -> Result<Status, String> {
-    profile.context().map_err(|e| e.to_string())?;
-    profile.finam.connect(key).map_err(|e| e.to_string())
+    let _guard = profile.finam_transition.lock().await;
+    let context = profile.context().map_err(|e| e.to_string())?;
+    let status = profile.finam.connect(key).map_err(|e| e.to_string())?;
+    if let Err(error) = update_quotes(&context, false).await {
+        let _ = profile.finam.disconnect();
+        return Err(error);
+    }
+    Ok(status)
 }
 #[tauri::command]
 pub async fn finam_set_permissions(
@@ -71,7 +77,11 @@ pub async fn finam_delete(profile: ProfileAccess) -> Result<Status, String> {
 #[tauri::command]
 pub async fn finam_demo_quote(profile: ProfileAccess) -> Result<serde_json::Value, String> {
     profile.context().map_err(|e| e.to_string())?;
-    profile.finam.demo_quote().map_err(|e| e.to_string())
+    profile
+        .finam_registry
+        .quote()
+        .await
+        .map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub async fn finam_demo_stream(profile: ProfileAccess) -> Result<serde_json::Value, String> {

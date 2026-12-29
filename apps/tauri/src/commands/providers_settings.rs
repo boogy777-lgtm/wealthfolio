@@ -25,10 +25,19 @@ pub async fn update_market_data_provider_settings(
         None
     };
     let runtime = context.context()?;
+    let previous_quotes = context.finam.quotes_enabled();
     if provider_id == "FINAM" {
-        context.finam.set_quotes(enabled).map_err(|error| {
-            super::error::CommandError::from(std::io::Error::other(error.to_string()))
-        })?;
+        let settings = runtime.quote_service.get_providers_info().await?;
+        let was_enabled = settings
+            .iter()
+            .find(|setting| setting.id == "FINAM")
+            .is_some_and(|setting| setting.enabled);
+        // Changing only the priority must never activate a new session.
+        if !enabled || !was_enabled {
+            context.finam.set_quotes(enabled).map_err(|error| {
+                super::error::CommandError::from(std::io::Error::other(error.to_string()))
+            })?;
+        }
     }
     if let Err(error) = runtime
         .quote_service
@@ -36,7 +45,7 @@ pub async fn update_market_data_provider_settings(
         .await
     {
         if provider_id == "FINAM" {
-            let _ = context.finam.set_quotes(false);
+            let _ = context.finam.set_quotes(previous_quotes);
         }
         return Err(error.into());
     }

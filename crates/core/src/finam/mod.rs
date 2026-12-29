@@ -185,6 +185,9 @@ impl FinamService {
     }
     pub fn status(&self) -> Result<Status> {
         let s = self.lock()?;
+        if s.retired {
+            return Err(Error::Off);
+        }
         self.status_locked(&s)
     }
     pub fn connect(&self, key: Option<String>) -> Result<Status> {
@@ -310,6 +313,34 @@ impl FinamService {
         });
         self.status_locked(&s)
     }
+    // The ticket spans registry awaits. Disable, reconnect, refresh, or profile
+    // retirement invalidates it before the result can leave the host.
+    fn quote_ticket(&self) -> Result<(u64, u64)> {
+        let mut s = self.lock()?;
+        if s.retired || !s.connected || !s.flags[0] {
+            return Err(Error::Off);
+        }
+        self.ensure(&mut s)?;
+        if !s.flags[0] {
+            return Err(Error::Rights);
+        }
+        Ok((s.generation, s.versions[0]))
+    }
+    fn accept_quote(&self, ticket: (u64, u64)) -> Result<()> {
+        let s = self.lock()?;
+        if s.retired
+            || !s.connected
+            || !s.flags[0]
+            || ticket != (s.generation, s.versions[0])
+            || !s
+                .session
+                .as_ref()
+                .is_some_and(|session| session.until > now())
+        {
+            return Err(Error::Stale);
+        }
+        Ok(())
+    }
     pub fn demo_quote(&self) -> Result<serde_json::Value> {
         self.demo_op(Op::Quote)
     }
@@ -345,6 +376,9 @@ impl FinamService {
     }
     pub fn disconnect(&self) -> Result<Status> {
         let mut s = self.lock()?;
+        if s.retired {
+            return Err(Error::Off);
+        }
         Self::reset(&mut s);
         self.status_locked(&s)
     }
@@ -450,6 +484,28 @@ mod tests {
         svc.retire();
         assert!(svc.connect(None).is_err());
         assert!(svc.demo_quote().is_err());
+    }
+    #[test]
+    fn late_quote_tickets_are_rejected_after_state_changes() {
+        let svc = service();
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        svc.set_permissions(true, false, false).unwrap();
+        let ticket = svc.quote_ticket().unwrap();
+        svc.set_permissions(false, false, false).unwrap();
+        svc.set_permissions(true, false, false).unwrap();
+        assert!(matches!(svc.accept_quote(ticket), Err(Error::Stale)));
+        let ticket = svc.quote_ticket().unwrap();
+        svc.lock().unwrap().session.as_mut().unwrap().until = 0;
+        svc.demo_quote().unwrap();
+        assert!(matches!(svc.accept_quote(ticket), Err(Error::Stale)));
+        let ticket = svc.quote_ticket().unwrap();
+        svc.disconnect().unwrap();
+        svc.connect(None).unwrap();
+        svc.set_permissions(true, false, false).unwrap();
+        assert!(matches!(svc.accept_quote(ticket), Err(Error::Stale)));
+        let ticket = svc.quote_ticket().unwrap();
+        svc.retire();
+        assert!(matches!(svc.accept_quote(ticket), Err(Error::Stale)));
     }
     #[test]
     fn key_with_trading_access_is_rejected() {

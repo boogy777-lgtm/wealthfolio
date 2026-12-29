@@ -106,3 +106,93 @@ impl MarketDataProvider for FinamProvider {
         Ok(result)
     }
 }
+
+/// Separate registry for explicit demo requests. It has no portfolio or storage access.
+pub struct DemoRegistry {
+    service: Arc<FinamService>,
+    registry: wealthfolio_market_data::ProviderRegistry,
+}
+impl DemoRegistry {
+    pub fn new(service: Arc<FinamService>) -> Self {
+        let provider = Arc::new(FinamProvider(service.clone()));
+        let registry = wealthfolio_market_data::ProviderRegistry::new(
+            vec![provider],
+            Arc::new(wealthfolio_market_data::ResolverChain::new()),
+        );
+        Self { service, registry }
+    }
+    fn context() -> QuoteContext {
+        QuoteContext {
+            instrument: InstrumentId::Equity {
+                ticker: Arc::from("ALFA"),
+                mic: Some("MISX".into()),
+            },
+            identifiers: Default::default(),
+            overrides: None,
+            currency_hint: Some("RUB".into()),
+            preferred_provider: Some("FINAM".into()),
+            bond_metadata: None,
+            custom_provider_code: None,
+        }
+    }
+    pub async fn quote(&self) -> Result<serde_json::Value, super::Error> {
+        let ticket = self.service.quote_ticket()?;
+        let quote = self
+            .registry
+            .fetch_latest_quote(&Self::context())
+            .await
+            .map_err(|_| super::Error::Contract)?;
+        self.service.accept_quote(ticket)?;
+        Ok(
+            serde_json::json!({"symbol":"ALFA@MISX", "source":"FINAM", "last":quote.close.to_string(), "timestamp":quote.timestamp.to_rfc3339()}),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::secrets::SecretStore;
+    use std::sync::Mutex;
+    #[derive(Default)]
+    struct Store(Mutex<Option<String>>);
+    impl SecretStore for Store {
+        fn set_secret(&self, _: &str, value: &str) -> crate::Result<()> {
+            *self.0.lock().unwrap() = Some(value.into());
+            Ok(())
+        }
+        fn get_secret(&self, _: &str) -> crate::Result<Option<String>> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+        fn delete_secret(&self, _: &str) -> crate::Result<()> {
+            *self.0.lock().unwrap() = None;
+            Ok(())
+        }
+    }
+    #[tokio::test]
+    async fn explicit_registry_reads_only_demo_instrument() {
+        let service = Arc::new(FinamService::new(Arc::new(Store::default()), "test".into()));
+        let registry = DemoRegistry::new(service.clone());
+        assert!(registry.quote().await.is_err());
+        service
+            .connect(Some(super::super::DEMO_KEY.into()))
+            .unwrap();
+        service.set_permissions(true, false, false).unwrap();
+        let quote = registry.quote().await.unwrap();
+        assert_eq!(quote["last"], "104.25");
+        let start = DateTime::parse_from_rfc3339("2026-12-24T00:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let end = DateTime::parse_from_rfc3339("2026-12-29T00:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let history = registry
+            .registry
+            .fetch_quotes(&DemoRegistry::context(), start, end)
+            .await
+            .unwrap();
+        assert_eq!(history.len(), 3);
+        service.set_permissions(false, false, false).unwrap();
+        assert!(registry.quote().await.is_err());
+    }
+}
