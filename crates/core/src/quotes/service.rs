@@ -848,6 +848,7 @@ where
     secret_store: Arc<dyn SecretStore>,
     /// Optional custom provider repository for CUSTOM_SCRAPER provider.
     custom_provider_repo: Option<Arc<dyn crate::custom_provider::CustomProviderRepository>>,
+    finam: Option<Arc<crate::finam::FinamService>>,
     /// Sync service.
     #[allow(clippy::type_complexity)]
     sync_service: Arc<RwLock<Option<Arc<QuoteSyncService<Q, S, A, R>>>>>,
@@ -951,6 +952,30 @@ where
         secret_store: Arc<dyn SecretStore>,
         custom_provider_repo: Option<Arc<dyn crate::custom_provider::CustomProviderRepository>>,
     ) -> Result<Self> {
+        Self::new_with_finam(
+            quote_store,
+            sync_state_store,
+            provider_settings_store,
+            asset_repo,
+            activity_repo,
+            secret_store,
+            custom_provider_repo,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn new_with_finam(
+        quote_store: Arc<Q>,
+        sync_state_store: Arc<S>,
+        provider_settings_store: Arc<PS>,
+        asset_repo: Arc<A>,
+        activity_repo: Arc<R>,
+        secret_store: Arc<dyn SecretStore>,
+        custom_provider_repo: Option<Arc<dyn crate::custom_provider::CustomProviderRepository>>,
+        finam: Option<Arc<crate::finam::FinamService>>,
+    ) -> Result<Self> {
         let providers = provider_settings_store.get_all_providers()?;
         let enabled: Vec<ProviderConfig> = providers
             .iter()
@@ -965,12 +990,21 @@ where
         let custom_scraper_enabled = providers
             .iter()
             .any(|p| p.id == super::constants::DATA_SOURCE_CUSTOM_SCRAPER && p.enabled);
-        let extra = if custom_scraper_enabled {
+        let mut extra = if custom_scraper_enabled {
             Self::build_extra_providers(&custom_provider_repo, &secret_store)
         } else {
             Vec::new()
         };
 
+        if enabled.iter().any(|config| config.id == "FINAM") {
+            if let Some(service) = &finam {
+                if service.quotes_enabled() {
+                    extra.push(Arc::new(crate::finam::provider::FinamProvider(
+                        service.clone(),
+                    )));
+                }
+            }
+        }
         let client =
             MarketDataClient::new_with_extra(secret_store.clone(), enabled.clone(), extra).await?;
         let client_arc = Arc::new(RwLock::new(client));
@@ -992,6 +1026,7 @@ where
             client: client_arc,
             secret_store,
             custom_provider_repo,
+            finam,
             sync_service: Arc::new(RwLock::new(Some(Arc::new(sync_service)))),
             event_sink: Arc::new(NoOpDomainEventSink),
         })
@@ -1035,11 +1070,20 @@ where
         let custom_scraper_enabled = providers
             .iter()
             .any(|p| p.id == super::constants::DATA_SOURCE_CUSTOM_SCRAPER && p.enabled);
-        let extra = if custom_scraper_enabled {
+        let mut extra = if custom_scraper_enabled {
             Self::build_extra_providers(&self.custom_provider_repo, &self.secret_store)
         } else {
             Vec::new()
         };
+        if enabled.iter().any(|config| config.id == "FINAM") {
+            if let Some(service) = &self.finam {
+                if service.quotes_enabled() {
+                    extra.push(Arc::new(crate::finam::provider::FinamProvider(
+                        service.clone(),
+                    )));
+                }
+            }
+        }
         let new_client =
             MarketDataClient::new_with_extra(self.secret_store.clone(), enabled.clone(), extra)
                 .await?;
@@ -1955,6 +1999,9 @@ where
                 .await
             {
                 Ok(quote) => {
+                    if quote.data_source == "FINAM" {
+                        continue;
+                    }
                     let currency = {
                         let c = quote.currency.trim();
                         if c.is_empty() {
@@ -2005,6 +2052,9 @@ where
         let requested_provider = asset_resolution_provider_id(asset);
         match self.client.read().await.fetch_latest_quote(&probe).await {
             Ok(quote) => {
+                if quote.data_source == "FINAM" {
+                    return Ok(ResolvedQuote::default());
+                }
                 let resolved_provider_id = quote.data_source.clone();
                 if !resolved_provider_matches_requested(
                     &resolved_provider_id,

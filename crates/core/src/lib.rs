@@ -15,6 +15,7 @@ pub mod entity_images;
 pub mod errors;
 pub mod events;
 pub mod exports;
+pub mod finam;
 pub mod fx;
 pub mod goals;
 pub mod health;

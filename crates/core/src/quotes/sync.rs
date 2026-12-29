@@ -1046,6 +1046,9 @@ where
             .await
         {
             Ok(mut quotes) => {
+                // Synthetic simulator data is available only through the explicit demo
+                // commands; it must never enter the portfolio quote store.
+                quotes.retain(|quote| quote.data_source != "FINAM");
                 // Sort quotes by timestamp to ensure correct ordering
                 // This is important because we use first()/last() to determine date ranges
                 quotes.sort_by_key(|q| q.timestamp);

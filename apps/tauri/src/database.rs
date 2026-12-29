@@ -216,6 +216,8 @@ pub struct DatabaseRuntime {
     pub profile_id: uuid::Uuid,
     pub connect_transition: Arc<tokio::sync::RwLock<()>>,
     pub secret_store: Arc<dyn SecretStore>,
+    pub finam: Arc<wealthfolio_core::finam::FinamService>,
+    pub finam_transition: tokio::sync::Mutex<()>,
     db_path: String,
     suspended: AtomicBool,
     startup_error: Mutex<Option<String>>,
@@ -264,6 +266,11 @@ impl DatabaseRuntime {
             db_path: paths.database.to_string_lossy().into_owned(),
             suspended: AtomicBool::new(false),
             secret_store: secret_store.clone(),
+            finam: Arc::new(wealthfolio_core::finam::FinamService::new(
+                secret_store.clone(),
+                profile_id.to_string(),
+            )),
+            finam_transition: tokio::sync::Mutex::new(()),
             startup_error: Mutex::new(None),
             backup_imports: db::imports::PendingImports::default(),
             backup_export_slot: Arc::new(tokio::sync::Semaphore::new(1)),
@@ -295,6 +302,7 @@ impl DatabaseRuntime {
     }
 
     pub fn suspend(&self) {
+        self.finam.retire();
         self.backup_scheduler.wake();
         self.suspended.store(true, Ordering::SeqCst);
         if let Ok(live) = self.live.lock() {
@@ -308,6 +316,7 @@ impl DatabaseRuntime {
         &self,
         handle: &AppHandle<R>,
     ) -> std::result::Result<(), String> {
+        self.finam.retire();
         self.backup_scheduler.wake();
         self.suspended.store(true, Ordering::SeqCst);
         if let Some(live) = self.lock(&self.live)?.as_ref() {
@@ -619,6 +628,7 @@ impl DatabaseRuntime {
             self.profile_id,
             self.secret_store.clone(),
             self.sync_state.clone(),
+            self.finam.clone(),
         )
         .await
         .map_err(|e| e.to_string())?;
@@ -698,6 +708,7 @@ impl DatabaseRuntime {
             self.profile_id,
             self.secret_store.clone(),
             self.sync_state.clone(),
+            self.finam.clone(),
         )
         .await
         .unwrap();

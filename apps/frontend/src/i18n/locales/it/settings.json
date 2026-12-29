@@ -1,4 +1,23 @@
 {
+  "mobile_navigation": {
+    "title": "Barra inferiore",
+    "description": "Scegli fino a quattro pagine in ordine. Le altre rimangono in Altro.",
+    "limit": "Deseleziona una pagina prima di sceglierne un’altra."
+  },
+  "finam": {
+    "simulator": "Simulatore Finam",
+    "offline": "Demo di sola lettura con dati simulati sul dispositivo.",
+    "error": "Richiesta non riuscita. Verifica la connessione e l’archivio sicuro.",
+    "delay": "Ritardo dei dati · {{seconds}} s",
+    "quotes": "Quotazioni e storico",
+    "stream": "Flusso",
+    "snapshot": "Stato del conto",
+    "test_quote": "Prova quotazione",
+    "test_stream": "Prova flusso",
+    "refresh": "Aggiorna conto",
+    "disconnect": "Disconnetti",
+    "remove": "Elimina connessione"
+  },
   "title": "Impostazioni",
   "privacy": "Privacy",
   "advanced": "Avanzate",

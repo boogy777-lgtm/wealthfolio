@@ -1,4 +1,23 @@
 {
+  "mobile_navigation": {
+    "title": "Untere Leiste",
+    "description": "Bis zu vier Seiten der Reihe nach wählen. Die übrigen bleiben unter „Mehr“.",
+    "limit": "Erst eine Seite abwählen."
+  },
+  "finam": {
+    "simulator": "Finam-Simulator",
+    "offline": "Schreibgeschützte Demo mit lokal simulierten Daten.",
+    "error": "Anfrage fehlgeschlagen. Verbindung und sicheren Speicher prüfen.",
+    "delay": "Kursverzögerung · {{seconds}} s",
+    "quotes": "Kurse und Historie",
+    "stream": "Datenstrom",
+    "snapshot": "Kontostand",
+    "test_quote": "Kurs testen",
+    "test_stream": "Datenstrom testen",
+    "refresh": "Konto aktualisieren",
+    "disconnect": "Trennen",
+    "remove": "Verbindung löschen"
+  },
   "title": "Einstellungen",
   "language": "Sprache",
   "theme_light": "Hell",

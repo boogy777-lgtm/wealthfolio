@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 
 const STORAGE_KEY = "privacy-settings";
 const EVENT_NAME = "wf:privacy-changed";
+// Keep an unsaved preference across screen remounts when WebView rejects storage.
+let unsavedHidden: boolean | undefined;
 
 export interface BalancePrivacyHook {
   isBalanceHidden: boolean;
@@ -36,6 +38,7 @@ export interface BalancePrivacyHook {
  * ```
  */
 function readBalanceHidden(): boolean {
+  if (unsavedHidden !== undefined) return unsavedHidden;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored ? JSON.parse(stored) : false;
@@ -57,6 +60,7 @@ export function useBalancePrivacy(): BalancePrivacyHook {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY && e.newValue !== null) {
         try {
+          unsavedHidden = undefined;
           setIsBalanceHidden(JSON.parse(e.newValue));
         } catch {
           setIsBalanceHidden(false);
@@ -88,7 +92,12 @@ export function useBalancePrivacy(): BalancePrivacyHook {
   const toggleBalanceVisibility = () => {
     const newValue = !isBalanceHidden;
     setIsBalanceHidden(newValue);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newValue));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newValue));
+      unsavedHidden = undefined;
+    } catch {
+      unsavedHidden = newValue;
+    }
 
     // Notify other hook instances in the same window immediately
     try {

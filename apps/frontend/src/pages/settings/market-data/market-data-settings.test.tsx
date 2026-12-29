@@ -27,6 +27,7 @@ const hookMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/adapters", () => ({
+  isTauri: true,
   openUrlInBrowser: hookMocks.openUrlInBrowser,
   getAssets: hookMocks.getAssets,
   getSecret: hookMocks.getSecret,

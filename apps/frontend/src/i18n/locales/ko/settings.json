@@ -1,4 +1,23 @@
 {
+  "mobile_navigation": {
+    "title": "하단 표시줄",
+    "description": "원하는 순서로 최대 4개 페이지를 선택하세요. 나머지는 더보기에 표시됩니다.",
+    "limit": "다른 페이지를 먼저 선택 해제하세요."
+  },
+  "finam": {
+    "simulator": "Finam 시뮬레이터",
+    "offline": "이 기기에서 생성한 모의 데이터를 사용하는 읽기 전용 데모입니다.",
+    "error": "요청 실패. 연결과 보안 저장소를 확인하세요.",
+    "delay": "시세 지연 · {{seconds}}초",
+    "quotes": "시세 및 기록",
+    "stream": "스트림",
+    "snapshot": "계좌 현황",
+    "test_quote": "시세 테스트",
+    "test_stream": "스트림 테스트",
+    "refresh": "계좌 새로 고침",
+    "disconnect": "연결 해제",
+    "remove": "연결 삭제"
+  },
   "title": "설정",
   "privacy": "개인정보 보호",
   "advanced": "고급",

@@ -90,6 +90,7 @@ pub async fn initialize_context(
     profile_id: uuid::Uuid,
     secret_store: Arc<dyn SecretStore>,
     sync_state: Arc<ProfileSyncState>,
+    finam: Arc<wealthfolio_core::finam::FinamService>,
 ) -> Result<ContextInitResult, Box<dyn std::error::Error>> {
     let migration_access = access.clone();
     let migration_owner = owner.clone();
@@ -100,7 +101,15 @@ pub async fn initialize_context(
     .await??;
 
     let pool = access.create_pool_with_owner(owner)?;
-    initialize_with_pool(app_data_dir, pool, profile_id, secret_store, sync_state).await
+    initialize_with_pool(
+        app_data_dir,
+        pool,
+        profile_id,
+        secret_store,
+        sync_state,
+        finam,
+    )
+    .await
 }
 
 async fn initialize_with_pool(
@@ -109,6 +118,7 @@ async fn initialize_with_pool(
     profile_id: uuid::Uuid,
     secret_store: Arc<dyn SecretStore>,
     sync_state: Arc<ProfileSyncState>,
+    finam: Arc<wealthfolio_core::finam::FinamService>,
 ) -> Result<ContextInitResult, Box<dyn std::error::Error>> {
     let (sync_outbox_wake_sender, sync_outbox_wake_receiver) = mpsc::channel(128);
     let (writer, writer_task) = write_actor::spawn_writer_with_sync_state(
@@ -123,9 +133,16 @@ async fn initialize_with_pool(
         e
     })?;
 
-    let built = build_context(app_data_dir, pool, writer.clone(), profile_id, secret_store)
-        .await
-        .map_err(|error| error.to_string());
+    let built = build_context(
+        app_data_dir,
+        pool,
+        writer.clone(),
+        profile_id,
+        secret_store,
+        finam,
+    )
+    .await
+    .map_err(|error| error.to_string());
     match built {
         Ok(built) => Ok(ContextInitResult {
             context: built.context,
@@ -157,6 +174,7 @@ async fn build_context(
     writer: WriteHandle,
     profile_id: uuid::Uuid,
     secret_store: Arc<dyn SecretStore>,
+    finam: Arc<wealthfolio_core::finam::FinamService>,
 ) -> Result<BuiltContext, Box<dyn std::error::Error>> {
     // Instantiate Repositories
     let settings_repository = Arc::new(SettingsRepository::new(pool.clone(), writer.clone()));
@@ -267,7 +285,7 @@ async fn build_context(
 
     // QuoteService provides all quote operations via QuoteServiceTrait
     let quote_service: Arc<dyn QuoteServiceTrait> = Arc::new(
-        QuoteService::new_with_custom_provider(
+        QuoteService::new_with_finam(
             market_data_repo.clone(),            // QuoteStore
             quote_sync_state_repository.clone(), // SyncStateStore
             market_data_repo.clone(),            // ProviderSettingsStore
@@ -275,6 +293,7 @@ async fn build_context(
             activity_repository.clone(),         // ActivityRepositoryTrait
             secret_store.clone(),
             Some(custom_provider_repository.clone()),
+            Some(finam),
         )
         .await?
         .with_event_sink(domain_event_sink.clone()),
@@ -956,6 +975,12 @@ mod initialization_tests {
             uuid::Uuid::nil(),
             crate::secret_store::shared_secret_store(crate::data_dir::PRODUCTION_APP_IDENTIFIER),
             Arc::default(),
+            Arc::new(wealthfolio_core::finam::FinamService::new(
+                crate::secret_store::shared_secret_store(
+                    crate::data_dir::PRODUCTION_APP_IDENTIFIER
+                ),
+                "test".into(),
+            )),
         )
         .await
         .is_err());

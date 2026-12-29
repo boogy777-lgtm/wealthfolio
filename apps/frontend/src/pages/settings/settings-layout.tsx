@@ -33,6 +33,16 @@ export default function SettingsLayout() {
             subtitle: t("settings:nav.subtitles.appearance"),
             icon: <Icons.Monitor className="size-5" />,
           },
+          ...(isMobile
+            ? [
+                {
+                  title: t("settings:mobile_navigation.title"),
+                  href: "navigation",
+                  subtitle: t("settings:mobile_navigation.description"),
+                  icon: <Icons.Settings2 className="size-5" />,
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -90,6 +100,16 @@ export default function SettingsLayout() {
       {
         title: t("settings:nav.sections.connections"),
         items: [
+          ...(isTauri
+            ? [
+                {
+                  title: t("settings:nav.sections.connections"),
+                  href: "connections",
+                  subtitle: t("settings:finam.simulator"),
+                  icon: <Icons.Globe className="size-5" />,
+                },
+              ]
+            : []),
           {
             title: t("settings:nav.items.connect"),
             href: "connect",
@@ -143,7 +163,7 @@ export default function SettingsLayout() {
         ],
       },
     ],
-    [t, hasMcpServer],
+    [t, hasMcpServer, isTauri, isMobile],
   );
 
   // Check if we're on the main settings page (mobile) or a specific setting page

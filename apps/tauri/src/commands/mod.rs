@@ -18,6 +18,7 @@ pub mod device_enroll_service;
 pub mod device_sync;
 pub mod entity_image;
 pub mod error;
+pub mod finam;
 pub mod fire;
 pub mod goal;
 pub mod health;

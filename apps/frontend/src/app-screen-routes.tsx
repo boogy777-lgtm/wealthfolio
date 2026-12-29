@@ -23,6 +23,9 @@ import NotFoundPage from "@/pages/not-found";
 import SettingsAccountsPage from "@/pages/settings/accounts/accounts-page";
 import PortfoliosPage from "@/pages/settings/portfolios/portfolios-page";
 import SettingsAppearancePage from "@/pages/settings/appearance/appearance-page";
+import { isTauri } from "@/adapters";
+import { MobileNavigationSettings } from "@/pages/settings/appearance/mobile-navigation-settings";
+import { ConnectionsPage, FinamPage } from "@/pages/settings/connections/finam-page";
 import SettingsLayout from "@/pages/settings/settings-layout";
 import AccountPage from "./pages/account/account-page";
 import AiAssistantPage from "./pages/ai-assistant/ai-assistant-page";
@@ -134,6 +137,9 @@ export const AppScreenRoutes = memo(function AppScreenRoutes({ location }: AppSc
         <Route path="accounts" element={<SettingsAccountsPage />} />
         <Route path="portfolios" element={<PortfoliosPage />} />
         <Route path="appearance" element={<SettingsAppearancePage />} />
+        <Route path="navigation" element={<MobileNavigationSettings />} />
+        {isTauri && <Route path="connections" element={<ConnectionsPage />} />}
+        {isTauri && <Route path="connections/finam" element={<FinamPage />} />}
         <Route path="about" element={<AboutSettingsPage />} />
         <Route path="exports" element={<ExportSettingsPage />} />
         <Route path="contribution-limits" element={<ContributionLimitPage />} />

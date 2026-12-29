@@ -174,6 +174,8 @@ impl CustomProviderService {
             &tctx,
             |value| {
                 if let Some(key) = value.strip_prefix(SECRET_REFERENCE_PREFIX) {
+                    crate::secrets::validate_unscoped_secret_service_id(key)
+                        .map_err(|_| crate::Error::Unexpected("Secret unavailable".into()))?;
                     self.secret_store
                         .get_secret(key)
                         .ok()

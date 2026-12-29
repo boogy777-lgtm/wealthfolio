@@ -4,6 +4,9 @@
 import type { RunEnv } from "../types";
 import { RunEnvs } from "../types";
 
+// This offline simulator uses a native, profile-scoped SecretStore.
+export const finam = null;
+
 // Platform constants
 export { isTauri, isWeb, logger } from "./core";
 
