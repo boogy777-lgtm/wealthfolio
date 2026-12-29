@@ -33,6 +33,11 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.teymz.wealthfolio"
+        // A separate Android sandbox keeps the clean WF-01 profile and APK intact.
+        if (System.getenv("WF_SWARM_BENCH") == "1") {
+            applicationIdSuffix = ".swarm"
+            versionNameSuffix = "-swarm"
+        }
         minSdk = wealthfolioAndroidMinSdk
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

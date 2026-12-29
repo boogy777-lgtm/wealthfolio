@@ -96,6 +96,7 @@ export { interpretStatement, parseStatement } from "./activities";
 // Portfolio Commands
 export * from "../shared/portfolio";
 
+export { finam } from "./finam";
 // Market Data Commands
 export * from "../shared/market-data";
 

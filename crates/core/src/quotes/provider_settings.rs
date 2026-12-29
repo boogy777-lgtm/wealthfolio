@@ -103,6 +103,11 @@ impl ProviderCapabilities {
                     "Profiles".to_string(),
                 ],
             }),
+            "FINAM" => Some(Self {
+                instruments: "Demo security".to_string(),
+                coverage: "MISX".to_string(),
+                features: vec!["Demo".to_string(), "Historical".to_string()],
+            }),
             "MOEX" => Some(Self {
                 instruments: "Stocks • ETFs • Funds • DRs".to_string(),
                 coverage: "MISX".to_string(),

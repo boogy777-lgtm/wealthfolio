@@ -453,6 +453,12 @@ impl CustomScraperProvider {
     fn resolve_secret(&self, val: &str) -> Result<String, MarketDataError> {
         if let Some(key) = val.strip_prefix(crate::custom_provider::model::SECRET_REFERENCE_PREFIX)
         {
+            crate::secrets::validate_unscoped_secret_service_id(key).map_err(|_| {
+                MarketDataError::ProviderError {
+                    provider: DATA_SOURCE_CUSTOM_SCRAPER.to_string(),
+                    message: "Secret unavailable".to_string(),
+                }
+            })?;
             self.secret_store
                 .get_secret(key)
                 .ok()

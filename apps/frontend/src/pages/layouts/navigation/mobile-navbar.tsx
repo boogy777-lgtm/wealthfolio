@@ -9,19 +9,12 @@ import { usePlatform } from "@/hooks/use-platform";
 import { cn } from "@/lib/utils";
 import { Icons, Sheet, SheetContent, SheetTitle } from "@wealthfolio/ui";
 import { motion } from "motion/react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMobileStack } from "../mobile-stack/use-mobile-stack";
-import { type NavLink, type NavigationProps, isPathActive } from "./app-navigation";
+import { type NavigationProps, isPathActive } from "./app-navigation";
+import { useMobileNavigation } from "./mobile-navigation";
 import { resolveNavigationIcon } from "./navigation-icons";
 
 interface MobileNavBarProps {
@@ -34,18 +27,6 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileView, setProfileView] = useState(false);
-  const [isLandscape, setIsLandscape] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(orientation: landscape)").matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia("(orientation: landscape)");
-    const onOrientationChange = () => setIsLandscape(query.matches);
-    onOrientationChange();
-    query.addEventListener("change", onOrientationChange);
-    return () => query.removeEventListener("change", onOrientationChange);
-  }, []);
-
   const profileContext = useProfile();
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
@@ -117,7 +98,7 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
 
   const renderIcon = useCallback((icon?: ReactNode) => resolveNavigationIcon(icon, "size-6"), []);
 
-  const handleBarItemClick = (event: MouseEvent, href: string, isActive: boolean) => {
+  const handleItemClick = (event: MouseEvent, href: string, isActive: boolean) => {
     if (href !== "#search") {
       handleNavigation(event, href, isActive);
       return;
@@ -144,40 +125,10 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
     setMobileMenuOpen(true);
   };
 
-  const primaryItems = navigation?.primary ?? [];
-  const secondaryItems = navigation?.secondary ?? [];
-  const pinnedAddonItems = navigation?.pinnedAddons ?? [];
-  const addonMenuItems = navigation?.addonMenuItems ?? navigation?.addons ?? [];
-  const directPinnedAddonItems = pinnedAddonItems.slice(0, 1);
-  const overflowPinnedAddonItems = pinnedAddonItems.slice(1);
-
-  const searchItem = {
-    title: t("common:search"),
-    href: "#search",
-    icon: <Icons.Search2 className="size-6" />,
-  };
-
-  // Portrait keeps Dashboard, Insights and Holdings one tap away, with Activities first in
-  // More. A pinned add-on takes Holdings' place, so the bar never holds more than five
-  // items. Landscape has room for one more.
-  const portraitPrimaryCount = directPinnedAddonItems.length > 0 ? 2 : 3;
-  const visiblePrimaryCount = isLandscape ? portraitPrimaryCount + 1 : portraitPrimaryCount;
-  const visibleItems = [
-    ...primaryItems.slice(0, visiblePrimaryCount),
-    ...directPinnedAddonItems,
-    searchItem,
-  ].filter(Boolean);
-
-  const addonItems = [...overflowPinnedAddonItems, ...addonMenuItems];
-  const standardMenuItems: NavLink[] = [
-    ...primaryItems.slice(visiblePrimaryCount),
-    ...secondaryItems,
-    {
-      title: t("common:connect"),
-      href: "/connect",
-      icon: <SyncStatusIcon status={syncStatus} className="size-6" />,
-    },
-  ];
+  const { visibleItems, standardMenuItems, addonItems } = useMobileNavigation(
+    navigation,
+    <SyncStatusIcon status={syncStatus} className="size-6" />,
+  );
   const moreItems = [...standardMenuItems, ...addonItems];
   const hasMenu = moreItems.length > 0;
 
@@ -199,7 +150,7 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
                 <Link
                   key={item.href}
                   to={item.href}
-                  onClick={(e) => handleBarItemClick(e, item.href, isActive)}
+                  onClick={(e) => handleItemClick(e, item.href, isActive)}
                   aria-label={item.title}
                   aria-current={isActive ? "page" : undefined}
                   className={materialItemClassName}
@@ -261,7 +212,7 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
                 return (
                   <Link
                     to={item.href}
-                    onClick={(e) => handleBarItemClick(e, item.href, isActive)}
+                    onClick={(e) => handleItemClick(e, item.href, isActive)}
                     aria-label={item.title}
                     className={buttonClassName}
                     key={item.href}
@@ -395,7 +346,7 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
                         key={item.href}
                         to={item.href}
                         onClick={(event) => {
-                          handleNavigation(event, item.href, isActive);
+                          handleItemClick(event, item.href, isActive);
                           setMobileMenuOpen(false);
                         }}
                         aria-current={isActive ? "page" : undefined}
@@ -430,7 +381,7 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
                             key={item.href}
                             to={item.href}
                             onClick={(event) => {
-                              handleNavigation(event, item.href, isActive);
+                              handleItemClick(event, item.href, isActive);
                               setMobileMenuOpen(false);
                             }}
                             aria-current={isActive ? "page" : undefined}

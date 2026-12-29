@@ -1,0 +1,118 @@
+{
+  "id": "terminal-analytics",
+  "name": "Аналитика",
+  "version": "0.2.0",
+  "description": "События, карта рынка и опционная позиция на демонстрационных данных. Отдельная проверка локальных дневных цен по запросу.",
+  "author": "Terminal",
+  "main": "dist/addon.js",
+  "sdkVersion": "3.14.0",
+  "minWealthfolioVersion": "3.14.0",
+  "enabled": true,
+  "contributes": {
+    "routes": [
+      {
+        "id": "catalog"
+      },
+      {
+        "id": "events",
+        "path": "events"
+      },
+      {
+        "id": "basis",
+        "path": "basis"
+      },
+      {
+        "id": "candle",
+        "path": "candle"
+      },
+      {
+        "id": "instrument",
+        "path": "instrument"
+      },
+      {
+        "id": "contract",
+        "path": "contract"
+      },
+      {
+        "id": "daily",
+        "path": "daily"
+      },
+      {
+        "id": "bt-01",
+        "path": "bt-01"
+      },
+      {
+        "id": "bt-02",
+        "path": "bt-02"
+      },
+      {
+        "id": "bt-03",
+        "path": "bt-03"
+      },
+      {
+        "id": "bt-04",
+        "path": "bt-04"
+      },
+      {
+        "id": "bt-05",
+        "path": "bt-05"
+      },
+      {
+        "id": "bt-06",
+        "path": "bt-06"
+      },
+      {
+        "id": "bt-07",
+        "path": "bt-07"
+      },
+      {
+        "id": "bt-08",
+        "path": "bt-08"
+      },
+      {
+        "id": "bt-09",
+        "path": "bt-09"
+      },
+      {
+        "id": "bt-10",
+        "path": "bt-10"
+      },
+      {
+        "id": "bt-11",
+        "path": "bt-11"
+      },
+      {
+        "id": "bt-12",
+        "path": "bt-12"
+      }
+    ],
+    "links": {
+      "sidebar": [
+        {
+          "id": "terminal-analytics",
+          "route": "catalog",
+          "label": "Аналитика",
+          "icon": "chart-bar",
+          "order": 100
+        }
+      ]
+    }
+  },
+  "hostDependencies": {
+    "@tanstack/react-query": "^5.90.0",
+    "@wealthfolio/addon-sdk": "^3.14.0",
+    "@wealthfolio/ui": "^3.14.0",
+    "lucide-react": "^1.70.0",
+    "react": "^19.2.0",
+    "recharts": "^3.7.0"
+  },
+  "permissions": [
+    {
+      "category": "quotes",
+      "functions": [
+        "getHistory"
+      ],
+      "purpose": "Прочитать сохранённые дневные цены по указанному ID для проверки EMA и SMA. Только по кнопке."
+    }
+  ]
+}

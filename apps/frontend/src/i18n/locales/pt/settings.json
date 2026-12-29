@@ -1,4 +1,28 @@
 {
+  "mobile_navigation": {
+    "title": "Barra inferior",
+    "description": "Escolha até quatro páginas pela ordem desejada. As restantes ficam em Mais.",
+    "limit": "Desmarque uma página antes de escolher outra."
+  },
+  "finam": {
+    "error_revoked": "Chave de demonstração revogada.",
+    "error_expired": "Sessão expirada.",
+    "error_rights": "Sem acesso a esta função.",
+    "error_rate": "Demasiados pedidos. Tente novamente em 30 segundos.",
+    "error_storage": "Armazenamento seguro indisponível.",
+    "simulator": "Simulador Finam",
+    "offline": "Demonstração de leitura com dados simulados neste dispositivo.",
+    "error": "O pedido falhou. Verifique a ligação e o armazenamento seguro.",
+    "delay": "Atraso das cotações · {{seconds}} s",
+    "quotes": "Cotações e histórico",
+    "stream": "Fluxo",
+    "snapshot": "Estado da conta",
+    "test_quote": "Testar cotação",
+    "test_stream": "Testar fluxo",
+    "refresh": "Atualizar conta",
+    "disconnect": "Desligar",
+    "remove": "Eliminar ligação"
+  },
   "title": "Configurações",
   "privacy": "Privacidade",
   "advanced": "Avançado",

@@ -1,4 +1,28 @@
 {
+  "mobile_navigation": {
+    "title": "Barra inferior",
+    "description": "Elige hasta cuatro páginas en orden. Las demás quedan en Más.",
+    "limit": "Desmarca una página antes de elegir otra."
+  },
+  "finam": {
+    "error_revoked": "Clave de prueba revocada.",
+    "error_expired": "La sesión ha caducado.",
+    "error_rights": "Sin permiso para esta función.",
+    "error_rate": "Demasiadas solicitudes. Reinténtalo en 30 segundos.",
+    "error_storage": "Almacenamiento seguro no disponible.",
+    "simulator": "Simulador de Finam",
+    "offline": "Demostración de solo lectura con datos simulados en el dispositivo.",
+    "error": "La solicitud falló. Comprueba la conexión y el almacenamiento seguro.",
+    "delay": "Retraso de datos · {{seconds}} s",
+    "quotes": "Cotizaciones e historial",
+    "stream": "Flujo de datos",
+    "snapshot": "Estado de la cuenta",
+    "test_quote": "Probar cotización",
+    "test_stream": "Probar flujo",
+    "refresh": "Actualizar cuenta",
+    "disconnect": "Desconectar",
+    "remove": "Eliminar conexión"
+  },
   "title": "Ajustes",
   "privacy": "Privacidad",
   "advanced": "Avanzado",

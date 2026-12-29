@@ -1,4 +1,28 @@
 {
+  "mobile_navigation": {
+    "title": "Bottom bar",
+    "description": "Choose up to four pages in the order you want. The rest stay in More.",
+    "limit": "Uncheck a page before selecting another one."
+  },
+  "finam": {
+    "error_revoked": "Demo key revoked.",
+    "error_expired": "Session expired.",
+    "error_rights": "Access denied for this function.",
+    "error_rate": "Too many requests. Try again in 30 seconds.",
+    "error_storage": "Secret storage unavailable.",
+    "simulator": "Finam simulator",
+    "offline": "Read-only demo. All data is simulated on this device.",
+    "error": "Could not complete the request. Check the connection and secure storage.",
+    "delay": "Market data delay · {{seconds}} s",
+    "quotes": "Quotes and history",
+    "stream": "Stream",
+    "snapshot": "Account snapshot",
+    "test_quote": "Test quote",
+    "test_stream": "Test stream",
+    "refresh": "Refresh account",
+    "disconnect": "Disconnect",
+    "remove": "Delete connection"
+  },
   "title": "Settings",
   "privacy": "Privacy",
   "advanced": "Advanced",

@@ -114,7 +114,7 @@ impl RulesResolver {
 
         // ISS addresses a MOEX security by its bare SECID; coverage already
         // limits this provider to MISX, so the ticker is not a guess.
-        if provider.as_ref() == "MOEX" {
+        if matches!(provider.as_ref(), "MOEX" | "FINAM") {
             return Some((
                 ProviderInstrument::EquitySymbol {
                     symbol: ticker.clone(),

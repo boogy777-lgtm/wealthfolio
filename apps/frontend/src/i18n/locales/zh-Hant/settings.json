@@ -1,4 +1,28 @@
 {
+  "mobile_navigation": {
+    "title": "底部導覽列",
+    "description": "依序選取最多四個頁面，其餘頁面將保留在「更多」中。",
+    "limit": "請先取消選取一個頁面。"
+  },
+  "finam": {
+    "error_revoked": "示範金鑰已撤銷。",
+    "error_expired": "工作階段已過期。",
+    "error_rights": "無權使用此功能。",
+    "error_rate": "請求過多，請在 30 秒後重試。",
+    "error_storage": "安全儲存空間無法使用。",
+    "simulator": "Finam 模擬器",
+    "offline": "唯讀示範，所有資料均在本機模擬。",
+    "error": "請求失敗。請檢查連線與安全儲存空間。",
+    "delay": "行情延遲 · {{seconds}} 秒",
+    "quotes": "報價與歷史記錄",
+    "stream": "資料流",
+    "snapshot": "帳戶快照",
+    "test_quote": "測試報價",
+    "test_stream": "測試資料流",
+    "refresh": "重新整理帳戶",
+    "disconnect": "中斷連線",
+    "remove": "刪除連線"
+  },
   "title": "設定",
   "privacy": "隱私",
   "advanced": "進階",

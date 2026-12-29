@@ -46,7 +46,7 @@ import { ResetProviderHistoryDialog } from "@/pages/asset/reset-provider-history
 import { SettingsList, SettingsListMedia, SettingsListRow } from "@/components/settings-list";
 import { SettingsHeader } from "../settings-header";
 
-import { getAssets, getSecret, type MarketDataProviderSetting } from "@/adapters";
+import { getAssets, getSecret, isTauri, type MarketDataProviderSetting } from "@/adapters";
 import {
   useRecalculatePortfolioMutation,
   useUpdatePortfolioMutation,
@@ -92,6 +92,8 @@ import {
 } from "./use-market-data-settings";
 import { Alert, AlertDescription, AlertTitle } from "@wealthfolio/ui/components/ui/alert";
 
+const FINAM_SETTINGS = "/settings/connections/finam";
+
 interface ProviderSettingsProps {
   provider: MarketDataProviderSetting;
   /** Position in the fetch order, from 1; none while the provider is off. */
@@ -119,6 +121,7 @@ function ProviderSettings({
   const formatting = useDateFormatting();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const name = getProviderName(t, provider.id, provider.name);
   const isMobile = useIsMobileViewport();
@@ -254,7 +257,16 @@ function ProviderSettings({
   );
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (provider.id === "FINAM") {
+          navigate(FINAM_SETTINGS);
+          return;
+        }
+        setIsOpen(open);
+      }}
+    >
       <div>
         <SettingsListRow
           media={
@@ -809,6 +821,7 @@ export default function MarketDataSettingsPage() {
       const available: MarketDataProviderSetting[] = [];
       let scraperInfo: MarketDataProviderSetting | undefined;
       for (const p of providers ?? []) {
+        if (p.id === "FINAM" && !isTauri) continue;
         if (p.id === "CUSTOM_SCRAPER") {
           scraperInfo = p;
         } else if (p.enabled || switchedOffIds.includes(p.id)) {
@@ -870,6 +883,10 @@ export default function MarketDataSettingsPage() {
   };
 
   const handleEnabledChange = (providerId: string, enabled: boolean) => {
+    if (providerId === "FINAM") {
+      navigate(FINAM_SETTINGS);
+      return;
+    }
     handleUpdateSetting(providerId, { enabled });
     setSwitchedOffIds((ids) =>
       enabled ? ids.filter((id) => id !== providerId) : [...ids, providerId],
@@ -877,6 +894,11 @@ export default function MarketDataSettingsPage() {
   };
 
   const handleAddProvider = (provider: MarketDataProviderSetting) => {
+    if (provider.id === "FINAM") {
+      setCatalogOpen(false);
+      navigate(FINAM_SETTINGS);
+      return;
+    }
     handleUpdateSetting(provider.id, { enabled: true });
     setCatalogOpen(false);
     if (provider.requiresApiKey && !provider.hasApiKey) {
