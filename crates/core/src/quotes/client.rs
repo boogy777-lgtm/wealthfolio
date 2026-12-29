@@ -166,6 +166,12 @@ impl MarketDataClient {
         } else {
             // Append extra providers (e.g., CustomScraperProvider)
             for ep in extra_providers {
+                // A stale prebuilt Finam adapter must not bypass a disabled row.
+                if ep.id() == DATA_SOURCE_FINAM
+                    && !enabled_providers.iter().any(|c| c.id == ep.id())
+                {
+                    continue;
+                }
                 info!("Registered extra provider: {}", ep.id());
                 if let Some(config) = enabled_providers.iter().find(|c| c.id == ep.id()) {
                     custom_priorities.insert(config.id.clone(), config.priority);
@@ -945,6 +951,73 @@ mod tests {
     use chrono::TimeZone;
     use rust_decimal_macros::dec;
     use std::sync::Arc;
+
+    mod finam {
+        use super::*;
+        use std::sync::Mutex;
+        #[derive(Default)]
+        struct Store(Mutex<Option<String>>);
+        impl SecretStore for Store {
+            fn set_secret(&self, _: &str, value: &str) -> Result<()> {
+                *self.0.lock().unwrap() = Some(value.to_owned());
+                Ok(())
+            }
+            fn get_secret(&self, _: &str) -> Result<Option<String>> {
+                Ok(self.0.lock().unwrap().clone())
+            }
+            fn delete_secret(&self, _: &str) -> Result<()> {
+                *self.0.lock().unwrap() = None;
+                Ok(())
+            }
+        }
+
+        #[tokio::test]
+        async fn explicitly_enabled_provider_works_and_disabled_row_survives_recreation() {
+            assert!(
+                !MarketDataClient::is_e2e_mode(),
+                "positive FINAM control requires WEALTHFOLIO_E2E != 1"
+            );
+            let store = Arc::new(Store::default());
+            let service = Arc::new(crate::finam::FinamService::new(
+                store.clone(),
+                "test".into(),
+            ));
+            service
+                .connect(Some(crate::finam::DEMO_KEY.into()))
+                .unwrap();
+            service.set_permissions(true, false, false).unwrap();
+            let enabled = vec![ProviderConfig {
+                id: DATA_SOURCE_FINAM.into(),
+                priority: 1,
+            }];
+            let extra = || -> Vec<Arc<dyn wealthfolio_market_data::MarketDataProvider>> {
+                vec![Arc::new(crate::finam::provider::FinamProvider(
+                    service.clone(),
+                ))]
+            };
+            let client = MarketDataClient::new_with_extra(store.clone(), enabled, extra())
+                .await
+                .unwrap();
+            let mut asset = create_test_asset(AssetKind::Investment, "ALFA", "RUB");
+            asset.instrument_exchange_mic = Some("MISX".into());
+            asset.provider_config = Some(serde_json::json!({"preferred_provider": "FINAM"}));
+            let quote = client.fetch_latest_quote(&asset).await.unwrap();
+            assert_eq!(quote.close, dec!(104.25));
+            assert_eq!(quote.data_source, "FINAM");
+            assert_eq!(service.demo_quote_count(), 1);
+
+            // A disabled database row is absent from the enabled list even if
+            // the service still has quote permission during client recreation.
+            let recreated = MarketDataClient::new_with_extra(store, vec![], extra())
+                .await
+                .unwrap();
+            assert!(recreated.fetch_latest_quote(&asset).await.is_err());
+            assert_eq!(service.demo_quote_count(), 1);
+            service.set_permissions(false, false, false).unwrap();
+            assert!(client.fetch_latest_quote(&asset).await.is_err());
+            assert_eq!(service.demo_quote_count(), 1);
+        }
+    }
 
     // =========================================================================
     // Quote Conversion Tests

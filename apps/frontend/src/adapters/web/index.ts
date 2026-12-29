@@ -4,7 +4,7 @@
 import type { RunEnv } from "../types";
 import { RunEnvs } from "../types";
 
-// This offline simulator uses a native, profile-scoped SecretStore.
+// Finam is available only through the native, profile-scoped client.
 export const finam = null;
 
 // Platform constants

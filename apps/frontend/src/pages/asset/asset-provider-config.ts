@@ -1,3 +1,5 @@
+import { isFinamProvider } from "@/lib/market-data-provider";
+
 export type ProviderOverrideType = "equity_symbol" | "crypto_symbol" | "fx_symbol" | "bond_isin";
 
 export interface ProviderOverrideConfig {
@@ -29,7 +31,7 @@ export function serializeProviderConfig(
   const overrideType = getOverrideTypeForInstrumentType(instrumentType);
   const overridesMap: Record<string, unknown> = {};
   for (const override of overrides ?? []) {
-    if (override.provider && override.symbol) {
+    if (override.provider && !isFinamProvider(override.provider) && override.symbol) {
       overridesMap[override.provider] =
         overrideType === "bond_isin"
           ? { type: overrideType, isin: override.symbol }
@@ -38,7 +40,7 @@ export function serializeProviderConfig(
   }
   const hasOverrides = Object.keys(overridesMap).length > 0;
 
-  let actualProvider = preferredProvider;
+  let actualProvider = isFinamProvider(preferredProvider) ? undefined : preferredProvider;
   let customProviderCode: string | undefined;
   if (preferredProvider?.startsWith("CUSTOM:")) {
     actualProvider = "CUSTOM_SCRAPER";

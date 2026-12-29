@@ -18,6 +18,7 @@ pub const CLOUD_BACKUP_MASTER_KEY_PREFIX: &str = "cloud_backup_master_v1:";
 pub const CLOUD_BACKUP_PENDING_MASTER_PREFIX: &str = "cloud_backup_pending_master_v1:";
 pub const CLOUD_BACKUP_SOURCE_ID_PREFIX: &str = "cloud_backup_source_v1:";
 
+pub const FINAM_READONLY_KEY: &str = "finam_readonly_key_v1";
 pub const FINAM_DEMO_KEY: &str = "finam_demo_key_v1";
 
 pub const SYNC_IDENTITY_KEY: &str = "sync_identity";
@@ -116,6 +117,7 @@ pub fn validate_unscoped_secret_service_id(service: &str) -> std::result::Result
             CLOUD_ACCESS_TOKEN_KEY,
             SYNC_IDENTITY_KEY,
             FINAM_DEMO_KEY,
+            FINAM_READONLY_KEY,
             CLOUD_BACKUP_CONSENT_KEY,
             LEGACY_SYNC_DEVICE_ID_KEY,
         ]
@@ -260,6 +262,7 @@ mod tests {
             CLOUD_REFRESH_TOKEN_KEY,
             SYNC_IDENTITY_KEY,
             FINAM_DEMO_KEY,
+            FINAM_READONLY_KEY,
             CLOUD_BACKUP_CONSENT_KEY,
         ] {
             assert!(validate_unscoped_secret_service_id(key).is_err(), "{key}");

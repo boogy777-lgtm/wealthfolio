@@ -7,6 +7,7 @@ import {
   updateMarketDataProviderSettings,
   type MarketDataProviderSetting,
 } from "@/adapters";
+import { isFinamProvider } from "@/lib/market-data-provider";
 import { QueryKeys } from "@/lib/query-keys";
 import { toast } from "@wealthfolio/ui/components/ui/use-toast";
 
@@ -41,11 +42,12 @@ export function useUpdateMarketDataProviderSettings() {
         [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS],
         (old) => {
           if (!old) return old;
-          return old.map((provider) =>
-            provider.id === variables.providerId
-              ? { ...provider, priority: variables.priority, enabled: variables.enabled }
-              : provider,
-          );
+          return old.map((provider) => {
+            if (provider.id !== variables.providerId) return provider;
+            // A reorder can race a disconnect. Only the connection screen controls Finam access.
+            const enabled = isFinamProvider(provider.id) ? provider.enabled : variables.enabled;
+            return { ...provider, priority: variables.priority, enabled };
+          });
         },
       );
 
@@ -58,10 +60,19 @@ export function useUpdateMarketDataProviderSettings() {
     },
     onError: (error, variables, context) => {
       if (context?.previousProviders) {
-        queryClient.setQueryData(
-          [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS],
-          context.previousProviders,
-        );
+        const previous = context.previousProviders.find((p) => p.id === variables.providerId);
+        if (previous) {
+          queryClient.setQueryData<MarketDataProviderSetting[]>(
+            [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS],
+            (current) =>
+              current?.map((provider) => {
+                if (provider.id !== previous.id) return provider;
+                return isFinamProvider(provider.id)
+                  ? { ...provider, priority: previous.priority }
+                  : previous;
+              }),
+          );
+        }
       }
       toast({
         title: i18n.t("settings:messages.providerUpdateFailed", { provider: variables.providerId }),

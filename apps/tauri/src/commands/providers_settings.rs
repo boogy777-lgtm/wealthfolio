@@ -13,6 +13,10 @@ pub async fn get_market_data_providers_settings(
     // A saved preference cannot reactivate a session after a cold start.
     if let Some(provider) = providers.iter_mut().find(|p| p.id == "FINAM") {
         provider.enabled &= context.finam.quotes_enabled();
+        if context.finam.is_read_only_build() {
+            provider.name = "Finam".into();
+            provider.description = None;
+        }
     }
     Ok(providers)
 }
@@ -30,32 +34,17 @@ pub async fn update_market_data_provider_settings(
         None
     };
     let runtime = context.context()?;
-    let previous_quotes = context.finam.quotes_enabled();
-    if provider_id == "FINAM" {
-        let settings = runtime.quote_service.get_providers_info().await?;
-        let was_enabled = settings
-            .iter()
-            .find(|setting| setting.id == "FINAM")
-            .is_some_and(|setting| setting.enabled);
-        // Changing only the priority must never activate a new session.
-        if !enabled || !was_enabled {
-            context.finam.set_quotes(enabled).map_err(|error| {
-                super::error::CommandError::from(std::io::Error::other(error.to_string()))
-            })?;
-        }
-    }
-    if let Err(error) = runtime
+    // A provider reorder carries a cached enabled bit. Only the Finam screen
+    // can grant or revoke permissions, so ignore that bit in both directions.
+    let enabled = if provider_id == "FINAM" {
+        context.finam.quotes_enabled()
+    } else {
+        enabled
+    };
+    runtime
         .quote_service
         .update_provider_settings(&provider_id, priority, enabled)
-        .await
-    {
-        if provider_id == "FINAM" {
-            let _ = context.finam.set_quotes(previous_quotes);
-        }
-        return Err(error.into());
-    }
-    let context = runtime;
-    // Health names turned-off preferred providers.
-    context.health_service().clear_cache().await;
+        .await?;
+    runtime.health_service().clear_cache().await;
     Ok(())
 }

@@ -1,14 +1,18 @@
+import { BackendError } from "@/lib/backend-error";
 import { invoke } from "./core";
 
 export interface FinamStatus {
+  readOnlyMode: boolean;
   connected: boolean;
   hasKey: boolean;
   quotesEnabled: boolean;
   streamEnabled: boolean;
   accountEnabled: boolean;
   delaySeconds: number | null;
+  retryAt?: string | null;
   accounts: string[];
   selectedAccount: string | null;
+  selectionVersion: string;
   snapshot: {
     accountId: string;
     asOf: string;
@@ -17,17 +21,20 @@ export interface FinamStatus {
   } | null;
 }
 
-// Only the simulator fixture can be provisioned. No key input is exposed to the UI.
 export const finam = {
   status: () => invoke<FinamStatus>("finam_status"),
-  connect: (reuse: boolean) =>
-    invoke<FinamStatus>("finam_connect", { key: reuse ? null : "demo-readonly" }),
+  connect: async (reuse: boolean, key?: string) => {
+    if (!reuse && !key?.trim()) throw new BackendError("invalid_input");
+    return invoke<FinamStatus>("finam_connect", { key: reuse ? null : key });
+  },
   permissions: (quotes: boolean, stream: boolean, account: boolean) =>
     invoke<FinamStatus>("finam_set_permissions", { quotes, stream, account }),
   select: (accountId: string) => invoke<FinamStatus>("finam_select_account", { accountId }),
-  refresh: (accountId: string) => invoke<FinamStatus>("finam_refresh_account", { accountId }),
+  refresh: (accountId: string, selectionVersion: string) =>
+    invoke<FinamStatus>("finam_refresh_account", { accountId, selectionVersion }),
   disconnect: () => invoke<FinamStatus>("finam_disconnect"),
   remove: () => invoke<FinamStatus>("finam_delete"),
-  quote: () => invoke<{ symbol: string; last: string }>("finam_demo_quote"),
+  quote: (symbol?: string) =>
+    invoke<{ symbol: string; last: string }>("finam_quote", { symbol: symbol ?? null }),
   stream: () => invoke<{ last: string; close: string }>("finam_demo_stream"),
 };

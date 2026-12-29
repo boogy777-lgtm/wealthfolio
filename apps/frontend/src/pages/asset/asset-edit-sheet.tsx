@@ -83,6 +83,7 @@ import {
   explicitContractMultiplier,
   instrumentDefaultMultiplier,
 } from "./asset-contract-multiplier";
+import { isBuiltinPriceSource, isFinamProvider } from "@/lib/market-data-provider";
 import { serializeProviderConfig } from "./asset-provider-config";
 import { useAssetProfileMutations } from "./hooks/use-asset-profile-mutations";
 
@@ -174,6 +175,7 @@ function parseProviderOverrides(
   const source = (config.overrides as Record<string, unknown> | undefined) ?? config;
   const result: ProviderOverride[] = [];
   for (const [provider, value] of Object.entries(source)) {
+    if (isFinamProvider(provider)) continue;
     if (typeof value === "object" && value !== null) {
       const obj = value as Record<string, unknown>;
       const symbol = (obj.symbol ?? obj.isin) as string;
@@ -192,7 +194,7 @@ function parsePreferredProvider(
 ): string | undefined {
   if (!config) return undefined;
   const pref = config.preferred_provider;
-  if (typeof pref !== "string") return undefined;
+  if (typeof pref !== "string" || isFinamProvider(pref)) return undefined;
   if (pref === "CUSTOM_SCRAPER") {
     const code = config.custom_provider_code;
     return typeof code === "string" ? `CUSTOM:${code}` : pref;
@@ -540,8 +542,7 @@ export function AssetEditSheet({
 
   // Built-in providers only (exclude CUSTOM_SCRAPER dispatcher and custom provider rows)
   const builtinProviders = useMemo(
-    () =>
-      marketDataProviders.filter((p) => p.id !== "CUSTOM_SCRAPER" && p.providerType !== "custom"),
+    () => marketDataProviders.filter(isBuiltinPriceSource),
     [marketDataProviders],
   );
 

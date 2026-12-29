@@ -105,7 +105,7 @@ export default function SettingsLayout() {
                 {
                   title: t("settings:nav.sections.connections"),
                   href: "connections",
-                  subtitle: t("settings:finam.simulator"),
+                  subtitle: "Finam",
                   icon: <Icons.Globe className="size-5" />,
                 },
               ]

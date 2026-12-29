@@ -5,10 +5,10 @@
     "limit": "请先取消选中一个页面。"
   },
   "finam": {
-    "error_revoked": "演示密钥已撤销。",
+    "error_revoked": "API 密钥已撤销。",
     "error_expired": "会话已过期。",
     "error_rights": "无权使用此功能。",
-    "error_rate": "请求过多，请在 30 秒后重试。",
+    "error_rate": "请求过多。",
     "error_storage": "安全存储不可用。",
     "simulator": "Finam 模拟器",
     "offline": "只读演示，所有数据均在本机模拟。",
@@ -21,7 +21,13 @@
     "test_stream": "测试数据流",
     "refresh": "刷新账户",
     "disconnect": "断开连接",
-    "remove": "删除连接"
+    "remove": "删除连接",
+    "retry_at": "请在 {{time}} 后重试。",
+    "live": "Finam · 只读",
+    "live_notice": "将连接到 Finam。请使用只读 API 密钥。系统会拒绝具有交易权限的密钥。",
+    "latest": "最新报价",
+    "symbol_error": "请输入大写代码及交易场所，例如 SBER@MISX。",
+    "positions_notice": "Finam 提供的持仓可能包含尚未成交的委托。"
   },
   "title": "设置",
   "privacy": "隐私",

@@ -54,6 +54,30 @@ describe("useIsSavingProviderSettings", () => {
 });
 
 describe("useUpdateMarketDataProviderSettings", () => {
+  it("keeps the authoritative Finam permission during a reorder and failed rollback", async () => {
+    let fail!: (cause: Error) => void;
+    adapter.update.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+    );
+    const client = new QueryClient();
+    const key = [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS];
+    const original = { id: "FINAM", enabled: false, priority: 10 };
+    client.setQueryData(key, [original]);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateMarketDataProviderSettings(), { wrapper });
+    act(() => result.current.mutate({ providerId: "FINAM", priority: 1, enabled: true }));
+    await waitFor(() => expect(client.getQueryData(key)).toEqual([{ ...original, priority: 1 }]));
+    client.setQueryData(key, [{ ...original, priority: 1, enabled: true }]);
+    act(() => fail(new Error("offline")));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(client.getQueryData(key)).toEqual([{ ...original, enabled: true }]);
+  });
+
   it.each([
     [true, "a saved", () => Promise.resolve()],
     [false, "a failed", () => Promise.reject(new Error("save failed"))],

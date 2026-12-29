@@ -321,7 +321,7 @@ pub fn run() {
             commands::finam::finam_refresh_account,
             commands::finam::finam_disconnect,
             commands::finam::finam_delete,
-            commands::finam::finam_demo_quote,
+            commands::finam::finam_quote,
             commands::finam::finam_demo_stream,
             // Account commands
             commands::account::get_accounts,
