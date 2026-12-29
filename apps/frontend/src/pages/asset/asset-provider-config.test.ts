@@ -2,6 +2,26 @@ import { describe, expect, it } from "vitest";
 import { getOverrideTypeForInstrumentType, serializeProviderConfig } from "./asset-provider-config";
 
 describe("asset provider config", () => {
+  it("never serializes a Finam portfolio source or override and preserves unrelated mappings", () => {
+    expect(serializeProviderConfig("FINAM", [], "EQUITY")).toBeNull();
+    expect(
+      serializeProviderConfig(
+        " Finam ",
+        [
+          { provider: "FINAM", symbol: "ALFA" },
+          { provider: "MOEX", symbol: "OTHER" },
+        ],
+        "EQUITY",
+      ),
+    ).toEqual({
+      overrides: { MOEX: { type: "equity_symbol", symbol: "OTHER" } },
+    });
+    expect(serializeProviderConfig("CUSTOM:finam", [], "EQUITY")).toEqual({
+      preferred_provider: "CUSTOM_SCRAPER",
+      custom_provider_code: "finam",
+    });
+  });
+
   it("serializes bond overrides as bond ISIN mappings", () => {
     expect(
       serializeProviderConfig(

@@ -3,12 +3,21 @@ use super::FinamService;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
-use std::{str::FromStr, sync::Arc};
+use std::{cell::Cell, str::FromStr, sync::Arc};
 use wealthfolio_market_data::errors::MarketDataError;
 use wealthfolio_market_data::{
     Coverage, InstrumentId, InstrumentKind, MarketDataProvider, ProviderCapabilities,
     ProviderInstrument, Quote, QuoteContext, RateLimit,
 };
+
+// Carries admission across registry awaits without holding a lock across await.
+tokio::task_local! {
+    static ADMISSION: Admission;
+}
+struct Admission {
+    ticket: (u64, u64),
+    retry_at: Cell<Option<i64>>,
+}
 
 pub struct FinamProvider(pub Arc<FinamService>);
 fn err() -> MarketDataError {
@@ -19,9 +28,12 @@ fn err() -> MarketDataError {
 }
 fn provider_error(error: super::Error) -> MarketDataError {
     match error {
-        super::Error::Rate(_) => MarketDataError::RateLimited {
-            provider: "FINAM".into(),
-        },
+        super::Error::Rate(until) => {
+            let _ = ADMISSION.try_with(|admission| admission.retry_at.set(Some(until)));
+            MarketDataError::RateLimited {
+                provider: "FINAM".into(),
+            }
+        }
         _ => err(),
     }
 }
@@ -73,7 +85,10 @@ impl MarketDataProvider for FinamProvider {
                 "Demo instrument unavailable".into(),
             ));
         }
-        let v = self.0.demo_quote().map_err(provider_error)?;
+        let v = ADMISSION
+            .try_with(|admission| self.0.demo_quote_ticket(admission.ticket))
+            .unwrap_or_else(|_| self.0.demo_quote())
+            .map_err(provider_error)?;
         let timestamp = DateTime::parse_from_rfc3339(field(&v, "timestamp")?)
             .map_err(|_| err())?
             .with_timezone(&Utc);
@@ -145,14 +160,23 @@ impl DemoRegistry {
     }
     pub async fn quote(&self) -> Result<serde_json::Value, super::Error> {
         let ticket = self.service.quote_ticket()?;
-        let quote = self
-            .registry
-            .fetch_latest_quote(&Self::context())
-            .await
-            .map_err(|error| match error {
-                MarketDataError::RateLimited { .. } => super::Error::Rate(0),
-                _ => super::Error::Contract,
-            })?;
+        let (quote, retry_at) = ADMISSION
+            .scope(
+                Admission {
+                    ticket,
+                    retry_at: Cell::new(None),
+                },
+                async {
+                    let result = self.registry.fetch_latest_quote(&Self::context()).await;
+                    let retry_at = ADMISSION.with(|admission| admission.retry_at.get());
+                    (result, retry_at)
+                },
+            )
+            .await;
+        let quote = quote.map_err(|error| match error {
+            MarketDataError::RateLimited { .. } => super::Error::Rate(retry_at.unwrap_or(0)),
+            _ => super::Error::Contract,
+        })?;
         self.service.accept_quote(ticket)?;
         Ok(
             serde_json::json!({"symbol":"ALFA@MISX", "source":"FINAM", "last":quote.close.to_string(), "timestamp":quote.timestamp.to_rfc3339()}),
@@ -181,6 +205,38 @@ mod tests {
         }
     }
     #[tokio::test]
+    async fn delayed_registry_admission_cannot_dispatch_after_reenable() {
+        let service = Arc::new(FinamService::new(Arc::new(Store::default()), "test".into()));
+        service
+            .connect(Some(super::super::DEMO_KEY.into()))
+            .unwrap();
+        service.set_permissions(true, false, false).unwrap();
+        let ticket = service.quote_ticket().unwrap();
+        let provider = FinamProvider(service.clone());
+        ADMISSION
+            .scope(
+                Admission {
+                    ticket,
+                    retry_at: Cell::new(None),
+                },
+                async {
+                    tokio::task::yield_now().await;
+                    service.set_permissions(false, false, false).unwrap();
+                    service.set_permissions(true, false, false).unwrap();
+                    let instrument = ProviderInstrument::EquitySymbol {
+                        symbol: Arc::from("ALFA"),
+                    };
+                    assert!(provider
+                        .get_latest_quote(&DemoRegistry::context(), instrument)
+                        .await
+                        .is_err());
+                },
+            )
+            .await;
+        assert_eq!(service.lock().unwrap().broker.counts.quotes, 0);
+    }
+
+    #[tokio::test]
     async fn explicit_registry_reads_only_demo_instrument() {
         let service = Arc::new(FinamService::new(Arc::new(Store::default()), "test".into()));
         let registry = DemoRegistry::new(service.clone());
@@ -204,10 +260,15 @@ mod tests {
             .unwrap();
         assert_eq!(history.len(), 3);
         service.lock().unwrap().broker.fault = super::super::transport::Fault::Rate;
-        assert!(matches!(
-            registry.quote().await,
-            Err(super::super::Error::Rate(_))
-        ));
+        let until = match registry.quote().await {
+            Err(super::super::Error::Rate(until)) => until,
+            _ => unreachable!(),
+        };
+        assert!(until >= super::super::now() + 30);
+        assert_eq!(
+            service.status().unwrap().retry_at,
+            Some(super::super::format_time(until))
+        );
         service.set_permissions(false, false, false).unwrap();
         assert!(registry.quote().await.is_err());
     }

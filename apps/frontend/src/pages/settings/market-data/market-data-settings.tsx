@@ -56,6 +56,7 @@ import {
   useDeleteCustomProvider,
   useUpdateCustomProvider,
 } from "@/hooks/use-custom-providers";
+import { isFinamProvider } from "@/lib/market-data-provider";
 import { QueryKeys } from "@/lib/query-keys";
 import { useIsMobileViewport } from "@/hooks/use-platform";
 import { cn } from "@/lib/utils";
@@ -260,7 +261,7 @@ function ProviderSettings({
     <Collapsible
       open={isOpen}
       onOpenChange={(open) => {
-        if (provider.id === "FINAM") {
+        if (isFinamProvider(provider.id)) {
           navigate(FINAM_SETTINGS);
           return;
         }
@@ -458,7 +459,7 @@ function ProviderSettings({
                   {t("common:settings")}
                 </h4>
                 <div className="space-y-4">
-                  {provider.requiresApiKey && (
+                  {provider.requiresApiKey && !isFinamProvider(provider.id) && (
                     <div className="space-y-2">
                       <Label htmlFor={`apikey-${provider.id}`} className="text-xs font-medium">
                         {t("settings:market_data_page.api_key")}
@@ -821,7 +822,7 @@ export default function MarketDataSettingsPage() {
       const available: MarketDataProviderSetting[] = [];
       let scraperInfo: MarketDataProviderSetting | undefined;
       for (const p of providers ?? []) {
-        if (p.id === "FINAM" && !isTauri) continue;
+        if (isFinamProvider(p.id) && !isTauri) continue;
         if (p.id === "CUSTOM_SCRAPER") {
           scraperInfo = p;
         } else if (p.enabled || switchedOffIds.includes(p.id)) {
@@ -859,7 +860,8 @@ export default function MarketDataSettingsPage() {
   const handleMove = async (index: number, step: -1 | 1) => {
     const original = new Map(activeProviders.map((p) => [p.id, p.priority]));
     const saved: string[] = [];
-    // Arrows and switches are locked while this runs, so every listed provider stays on.
+    // Only active providers move. For FINAM the native command ignores the
+    // required enabled flag and keeps the current connection permission.
     const write = (providerId: string, priority: number) =>
       updateSettingsAsync({ providerId, priority, enabled: true });
     setMoving(true);
@@ -883,7 +885,7 @@ export default function MarketDataSettingsPage() {
   };
 
   const handleEnabledChange = (providerId: string, enabled: boolean) => {
-    if (providerId === "FINAM") {
+    if (isFinamProvider(providerId)) {
       navigate(FINAM_SETTINGS);
       return;
     }
@@ -894,7 +896,7 @@ export default function MarketDataSettingsPage() {
   };
 
   const handleAddProvider = (provider: MarketDataProviderSetting) => {
-    if (provider.id === "FINAM") {
+    if (isFinamProvider(provider.id)) {
       setCatalogOpen(false);
       navigate(FINAM_SETTINGS);
       return;

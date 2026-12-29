@@ -511,6 +511,27 @@ describe("MarketDataSettingsPage", () => {
     },
   );
 
+  it("routes the Finam switch to Connections and only reorders through provider settings", async () => {
+    setProviders(
+      yahoo,
+      marketDataProvider({ id: "FINAM", name: "Finam", enabled: true, hasApiKey: true }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Move Finam up" }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(2));
+    expect(mutateAsync.mock.calls.map(([change]) => change)).toEqual([
+      { providerId: "FINAM", priority: 1, enabled: true },
+      { providerId: "YAHOO", priority: 3, enabled: true },
+    ]);
+    await user.click(screen.getByRole("switch", { name: "Finam" }));
+    expect(screen.getByTestId("path").textContent).toBe("/settings/connections/finam");
+    expect(mutate).not.toHaveBeenCalled();
+    expect(mutateAsync).toHaveBeenCalledTimes(2);
+    expect(hookMocks.getSecret).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("API key")).toBeNull();
+  });
+
   it("turns a provider on from the catalog without changing its place", async () => {
     setProviders(yahoo, marketDataProvider());
     const user = userEvent.setup();

@@ -5,10 +5,10 @@
     "limit": "Uncheck a page before selecting another one."
   },
   "finam": {
-    "error_revoked": "Demo key revoked.",
+    "error_revoked": "API key revoked.",
     "error_expired": "Session expired.",
     "error_rights": "Access denied for this function.",
-    "error_rate": "Too many requests. Try again in 30 seconds.",
+    "error_rate": "Too many requests.",
     "error_storage": "Secret storage unavailable.",
     "simulator": "Finam simulator",
     "offline": "Read-only demo. All data is simulated on this device.",
@@ -21,7 +21,13 @@
     "test_stream": "Test stream",
     "refresh": "Refresh account",
     "disconnect": "Disconnect",
-    "remove": "Delete connection"
+    "remove": "Delete connection",
+    "retry_at": "Try again at {{time}}.",
+    "live": "Finam · Read-only",
+    "live_notice": "This connects to Finam. Use a read-only API key. Keys with trading permissions are rejected.",
+    "latest": "Latest quotes",
+    "symbol_error": "Enter an uppercase symbol with its venue, such as SBER@MISX.",
+    "positions_notice": "Positions reported by Finam may include open orders."
   },
   "title": "Settings",
   "privacy": "Privacy",

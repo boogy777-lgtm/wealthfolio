@@ -5,10 +5,10 @@
     "limit": "Erst eine Seite abwählen."
   },
   "finam": {
-    "error_revoked": "Demoschlüssel widerrufen.",
+    "error_revoked": "API-Schlüssel widerrufen.",
     "error_expired": "Sitzung abgelaufen.",
     "error_rights": "Keine Berechtigung für diese Funktion.",
-    "error_rate": "Zu viele Anfragen. In 30 Sekunden erneut versuchen.",
+    "error_rate": "Zu viele Anfragen.",
     "error_storage": "Sicherer Speicher nicht verfügbar.",
     "simulator": "Finam-Simulator",
     "offline": "Schreibgeschützte Demo mit lokal simulierten Daten.",
@@ -21,7 +21,13 @@
     "test_stream": "Datenstrom testen",
     "refresh": "Konto aktualisieren",
     "disconnect": "Trennen",
-    "remove": "Verbindung löschen"
+    "remove": "Verbindung löschen",
+    "retry_at": "Versuchen Sie es ab {{time}} erneut.",
+    "live": "Finam · Nur Lesezugriff",
+    "live_notice": "Sie verbinden sich mit Finam. Verwenden Sie einen API-Schlüssel mit reinem Lesezugriff. Schlüssel mit Handelsberechtigung werden abgelehnt.",
+    "latest": "Aktuelle Kurse",
+    "symbol_error": "Geben Sie das Symbol in Großbuchstaben mit Handelsplatz ein, z. B. SBER@MISX.",
+    "positions_notice": "Die von Finam gemeldeten Positionen können offene Aufträge enthalten."
   },
   "title": "Einstellungen",
   "language": "Sprache",

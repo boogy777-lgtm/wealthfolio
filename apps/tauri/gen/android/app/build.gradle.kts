@@ -37,6 +37,9 @@ android {
         if (System.getenv("WF_SWARM_BENCH") == "1") {
             applicationIdSuffix = ".swarm"
             versionNameSuffix = "-swarm"
+        } else if (System.getenv("WF_FINAM_READONLY") == "1") {
+            applicationIdSuffix = ".finam"
+            versionNameSuffix = "-finam"
         }
         minSdk = wealthfolioAndroidMinSdk
         targetSdk = 36

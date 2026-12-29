@@ -36,7 +36,12 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 vi.mock("@/components/asset-logo/asset-logo-dialog", () => ({ AssetLogoDialog: () => null }));
 vi.mock("@/hooks/use-custom-providers", () => ({ useCustomProviders: () => ({ data: [] }) }));
 vi.mock("@/hooks/use-market-data-providers", () => ({
-  useMarketDataProviders: () => ({ data: [] }),
+  useMarketDataProviders: () => ({
+    data: [
+      { id: "FINAM", name: "Finam (Demo)" },
+      { id: "MOEX", name: "MOEX" },
+    ],
+  }),
 }));
 vi.mock("@/hooks/use-taxonomies", () => ({
   useTaxonomies: () => ({ data: [], isLoading: false }),
@@ -242,6 +247,25 @@ describe("AssetEditSheet preferred provider hint", () => {
       <AssetEditSheet asset={asset} open onOpenChange={vi.fn()} defaultTab="market-data" />,
     );
   }
+
+  it("excludes Finam from preferred prices and does not resave stale simulator mappings", async () => {
+    mutateAsync.mockReset().mockResolvedValue(undefined);
+    renderMarketData(
+      buildAsset({
+        providerConfig: {
+          preferred_provider: "FINAM",
+          overrides: { FINAM: { type: "equity_symbol", symbol: "demo-symbol" } },
+        },
+      }),
+    );
+    expect(screen.queryByDisplayValue("demo-symbol")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: /Preferred provider/i }));
+    expect(await screen.findByText("MOEX")).toBeInTheDocument();
+    expect(screen.queryByText("Finam (Demo)")).toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await saveAndGetMetadata();
+    expect(mutateAsync.mock.calls.at(-1)![0].providerConfig).toBeNull();
+  });
 
   it("explains that a custom provider is the only source for the security", () => {
     renderMarketData(

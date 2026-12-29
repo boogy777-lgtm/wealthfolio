@@ -13,7 +13,12 @@ import zhUi from "@/i18n/locales/zh/ui.json";
 import { AddExchangeRateForm } from "./add-exchange-rate-form";
 
 vi.mock("@/hooks/use-market-data-providers", () => ({
-  useMarketDataProviders: () => ({ data: [] }),
+  useMarketDataProviders: () => ({
+    data: [
+      { id: "FINAM", name: "Finam (Demo)" },
+      { id: "MOEX", name: "MOEX" },
+    ],
+  }),
 }));
 vi.mock("@/hooks/use-custom-providers", () => ({ useCustomProviders: () => ({ data: [] }) }));
 
@@ -77,6 +82,14 @@ async function exchangeForm(direction: "ltr" | "rtl" = "ltr") {
   );
   return { i18n, onSubmit, user: userEvent.setup() };
 }
+
+it("keeps Finam out of FX sources while allowing manual and ordinary providers", async () => {
+  const { user } = await exchangeForm();
+  await user.click(screen.getByRole("combobox", { name: zhSettings.fx_data_source }));
+  expect(await screen.findByRole("option", { name: "MOEX" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: zhSettings.fx_source_manual })).toBeInTheDocument();
+  expect(screen.queryByText("Finam (Demo)")).toBeNull();
+});
 
 it.each(["人民币", "Chinese/Yuan", "cny"])(
   "finds localized currency options and submits codes for search %s",

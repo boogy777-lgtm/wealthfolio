@@ -259,10 +259,13 @@ impl DatabaseRuntime {
         secret_store: Arc<dyn SecretStore>,
         sync_state: Arc<ProfileSyncState>,
     ) -> Self {
-        let finam = Arc::new(wealthfolio_core::finam::FinamService::new(
-            secret_store.clone(),
-            profile_id.to_string(),
-        ));
+        let finam = Arc::new(
+            wealthfolio_core::finam::FinamService::new(
+                secret_store.clone(),
+                profile_id.to_string(),
+            )
+            .for_android_build(),
+        );
         let finam_registry = wealthfolio_core::finam::provider::DemoRegistry::new(finam.clone());
         Self {
             sync_state,
@@ -849,6 +852,11 @@ impl DatabaseRuntime {
             .ok_or_else(|| DatabaseUnavailable::NotInitialized.to_string())?;
 
         let replaces_database = matches!(&request, MaintenanceRequest::Restore { .. });
+        // The same profile runtime can survive replacement of its entire database.
+        // Cancel reads before teardown and invalidate the old account selection.
+        if replaces_database {
+            self.finam.invalidate();
+        }
         let outcome = match self.teardown(handle).await {
             // Two whole-database copies and an integrity scan: seconds to
             // minutes on a large portfolio, and every byte of it blocking file

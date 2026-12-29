@@ -5,10 +5,10 @@
     "limit": "다른 페이지를 먼저 선택 해제하세요."
   },
   "finam": {
-    "error_revoked": "데모 키가 취소되었습니다.",
+    "error_revoked": "API 키가 취소되었습니다.",
     "error_expired": "세션이 만료되었습니다.",
     "error_rights": "이 기능에 대한 권한이 없습니다.",
-    "error_rate": "요청이 너무 많습니다. 30초 후 다시 시도하세요.",
+    "error_rate": "요청이 너무 많습니다.",
     "error_storage": "보안 저장소를 사용할 수 없습니다.",
     "simulator": "Finam 시뮬레이터",
     "offline": "이 기기에서 생성한 모의 데이터를 사용하는 읽기 전용 데모입니다.",
@@ -21,7 +21,13 @@
     "test_stream": "스트림 테스트",
     "refresh": "계좌 새로 고침",
     "disconnect": "연결 해제",
-    "remove": "연결 삭제"
+    "remove": "연결 삭제",
+    "retry_at": "{{time}} 이후에 다시 시도하세요.",
+    "live": "Finam · 읽기 전용",
+    "live_notice": "Finam에 연결합니다. 읽기 전용 API 키를 사용하세요. 거래 권한이 있는 키는 거부됩니다.",
+    "latest": "최신 시세",
+    "symbol_error": "대문자 종목 코드와 거래소를 함께 입력하세요. 예를 들어 SBER@MISX로 입력하세요.",
+    "positions_notice": "Finam에서 제공하는 포지션에는 미체결 주문이 포함될 수 있습니다."
   },
   "title": "설정",
   "privacy": "개인정보 보호",

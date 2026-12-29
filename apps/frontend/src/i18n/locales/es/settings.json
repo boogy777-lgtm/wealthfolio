@@ -5,10 +5,10 @@
     "limit": "Desmarca una página antes de elegir otra."
   },
   "finam": {
-    "error_revoked": "Clave de prueba revocada.",
+    "error_revoked": "Clave de API revocada.",
     "error_expired": "La sesión ha caducado.",
     "error_rights": "Sin permiso para esta función.",
-    "error_rate": "Demasiadas solicitudes. Reinténtalo en 30 segundos.",
+    "error_rate": "Demasiadas solicitudes.",
     "error_storage": "Almacenamiento seguro no disponible.",
     "simulator": "Simulador de Finam",
     "offline": "Demostración de solo lectura con datos simulados en el dispositivo.",
@@ -21,7 +21,13 @@
     "test_stream": "Probar flujo",
     "refresh": "Actualizar cuenta",
     "disconnect": "Desconectar",
-    "remove": "Eliminar conexión"
+    "remove": "Eliminar conexión",
+    "retry_at": "Vuelve a intentarlo a partir de {{time}}.",
+    "live": "Finam · Solo lectura",
+    "live_notice": "Te conectarás a Finam. Usa una clave de API de solo lectura. Se rechazan las claves con permisos para operar.",
+    "latest": "Últimas cotizaciones",
+    "symbol_error": "Introduce el símbolo en mayúsculas junto con el mercado, por ejemplo, SBER@MISX.",
+    "positions_notice": "Las posiciones que muestra Finam pueden incluir órdenes abiertas."
   },
   "title": "Ajustes",
   "privacy": "Privacidad",

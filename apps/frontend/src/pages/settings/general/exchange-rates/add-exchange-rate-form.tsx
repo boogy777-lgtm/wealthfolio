@@ -40,6 +40,7 @@ import {
 } from "@wealthfolio/ui/components/ui/select";
 import { useCustomProviders } from "@/hooks/use-custom-providers";
 import { useMarketDataProviders } from "@/hooks/use-market-data-providers";
+import { isBuiltinPriceSource, isFinamProvider } from "@/lib/market-data-provider";
 import { ExchangeRate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { invalidTypeError } from "@/lib/zod-errors";
@@ -95,7 +96,9 @@ export function AddExchangeRateForm({
         .number({ error: invalidTypeError(t("settings:fx_err_rate_type")) })
         .min(0, { message: t("settings:fx_err_rate_negative") })
         .optional(),
-      source: z.string().min(1, t("settings:fx_err_source_required")),
+      source: z
+        .string()
+        .refine((id) => !!id && !isFinamProvider(id), t("settings:fx_err_source_required")),
     })
     .refine(
       (data) => {
@@ -130,8 +133,7 @@ export function AddExchangeRateForm({
 
   const { data: providers } = useMarketDataProviders();
   const { data: customProviders = [] } = useCustomProviders();
-  const sourceProviders =
-    providers?.filter((p) => p.id !== "CUSTOM_SCRAPER" && p.providerType !== "custom") ?? [];
+  const sourceProviders = providers?.filter(isBuiltinPriceSource) ?? [];
   const enabledCustomProviders = customProviders.filter((cp) => cp.enabled);
   const form = useForm<ExchangeRateFormData>({
     resolver: zodResolver(exchangeRateSchema) as Resolver<ExchangeRateFormData>,
