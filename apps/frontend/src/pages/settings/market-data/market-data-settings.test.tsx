@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@/test/render";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { Activity, type ReactNode } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MarketDataProviderSetting } from "@/adapters";
@@ -108,6 +108,10 @@ function marketDataProvider(
   };
 }
 
+function CurrentPath() {
+  return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -119,6 +123,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
+        <CurrentPath />
         <MarketDataSettingsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -291,6 +296,7 @@ describe("MarketDataSettingsPage", () => {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <Activity mode={hidden ? "hidden" : "visible"}>
+            <CurrentPath />
             <MarketDataSettingsPage />
           </Activity>
         </MemoryRouter>
@@ -330,6 +336,7 @@ describe("MarketDataSettingsPage", () => {
       <QueryClientProvider client={client}>
         <MemoryRouter>
           <Activity mode={hidden ? "hidden" : "visible"}>
+            <CurrentPath />
             <MarketDataSettingsPage />
           </Activity>
         </MemoryRouter>
@@ -480,6 +487,30 @@ describe("MarketDataSettingsPage", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])(
+    "opens the Finam connection without changing access (enabled=%s)",
+    async (enabled) => {
+      setProviders(
+        yahoo,
+        marketDataProvider({
+          id: "FINAM",
+          name: "Finam (Demo)",
+          enabled,
+          requiresApiKey: false,
+        }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+      if (!enabled) await user.click(screen.getByRole("button", { name: "Add provider" }));
+      const label = enabled ? "Finam (Demo) settings" : "Add Finam (Demo)";
+      await user.click(await screen.findByRole("button", { name: label }));
+      expect(screen.getByTestId("path").textContent).toBe("/settings/connections/finam");
+      expect(mutate).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+      expect(hookMocks.getSecret).not.toHaveBeenCalled();
+    },
+  );
+
   it("turns a provider on from the catalog without changing its place", async () => {
     setProviders(yahoo, marketDataProvider());
     const user = userEvent.setup();
@@ -597,6 +628,7 @@ describe("MarketDataSettingsPage", () => {
     const page = () => (
       <QueryClientProvider client={client}>
         <MemoryRouter>
+          <CurrentPath />
           <MarketDataSettingsPage />
         </MemoryRouter>
       </QueryClientProvider>

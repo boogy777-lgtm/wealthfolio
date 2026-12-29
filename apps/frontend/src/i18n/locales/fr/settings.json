@@ -5,6 +5,11 @@
     "limit": "Décochez une page avant d’en sélectionner une autre."
   },
   "finam": {
+    "error_revoked": "Clé de démonstration révoquée.",
+    "error_expired": "Session expirée.",
+    "error_rights": "Accès refusé pour cette fonction.",
+    "error_rate": "Trop de requêtes. Réessayez dans 30 secondes.",
+    "error_storage": "Stockage sécurisé indisponible.",
     "simulator": "Simulateur Finam",
     "offline": "Démo en lecture seule avec des données simulées sur cet appareil.",
     "error": "Échec de la demande. Vérifiez la connexion et le stockage sécurisé.",

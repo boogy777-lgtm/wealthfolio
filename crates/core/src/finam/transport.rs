@@ -61,8 +61,6 @@ pub struct Counts {
 pub struct Mock {
     pub counts: Counts,
     pub fault: Fault,
-    pub ws_commands: u32,
-    pub trace: Vec<&'static str>,
 }
 
 /// The ordinal is internal to the test process. No JWT is created, accepted or printed.
@@ -150,7 +148,6 @@ fn decode_details(id: u32, now: i64, body: &Value) -> Result<Session> {
 
 impl Mock {
     pub(crate) fn session(&mut self, profile: &str, now: i64) -> Result<Session> {
-        self.trace.push("POST /v1/sessions");
         self.counts.sessions += 1;
         if self.fault == Fault::Revoked {
             return Err(Error::Revoked);
@@ -161,7 +158,6 @@ impl Mock {
         if reply["token"] != details_request["token"] {
             return Err(Error::Contract);
         }
-        self.trace.push("POST /v1/sessions/details");
         self.counts.details += 1;
         let mut v: Value = serde_json::from_str(DETAILS).map_err(|_| Error::Contract)?;
         v["account_ids"] = json!([format!("{profile}-sim-1"), format!("{profile}-sim-2")]);
@@ -187,8 +183,6 @@ impl Mock {
         let payload = match op {
             Op::Quote => {
                 self.counts.quotes += 1;
-                self.trace
-                    .push("GET /v1/instruments/{symbol}/quotes/latest");
                 let mut raw: Value = serde_json::from_str(QUOTE).map_err(|_| Error::Contract)?;
                 if fault == Fault::BadQuote {
                     raw["quote"]["last"]["value"] = json!("NaN")
@@ -200,13 +194,11 @@ impl Mock {
             }
             Op::History => {
                 self.counts.history += 1;
-                self.trace.push("GET /v1/instruments/{symbol}/bars");
                 serde_json::from_str(HISTORY).map_err(|_| Error::Contract)?
             }
             Op::Snapshot => {
                 let account = account.ok_or(Error::Select)?;
                 self.counts.account += 1;
-                self.trace.push("GET /v1/accounts/{account_id}");
                 // Fabricated financial fields exist only in the transient reply.
                 let second = account.ends_with("-2");
                 json!({"account_id":if fault==Fault::WrongAccount {"invalid"}else{account},
@@ -215,16 +207,11 @@ impl Mock {
             }
             Op::Stream => {
                 self.counts.stream += 1;
-                self.trace.push("WS /ws");
                 let events: Value = serde_json::from_str(STREAM).map_err(|_| Error::Contract)?;
                 if fault == Fault::NoHandshake
                     || events[0]["event_info"]["event"] != "HANDSHAKE_SUCCESS"
                 {
                     return Err(Error::Protocol);
-                }
-                if fault != Fault::Rate {
-                    self.trace.extend(["SUBSCRIBE QUOTES", "SUBSCRIBE BARS"]);
-                    self.ws_commands += 2;
                 }
                 events
             }

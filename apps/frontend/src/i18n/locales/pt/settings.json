@@ -5,6 +5,11 @@
     "limit": "Desmarque uma página antes de escolher outra."
   },
   "finam": {
+    "error_revoked": "Chave de demonstração revogada.",
+    "error_expired": "Sessão expirada.",
+    "error_rights": "Sem acesso a esta função.",
+    "error_rate": "Demasiados pedidos. Tente novamente em 30 segundos.",
+    "error_storage": "Armazenamento seguro indisponível.",
     "simulator": "Simulador Finam",
     "offline": "Demonstração de leitura com dados simulados neste dispositivo.",
     "error": "O pedido falhou. Verifique a ligação e o armazenamento seguro.",

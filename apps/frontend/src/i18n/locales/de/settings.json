@@ -5,6 +5,11 @@
     "limit": "Erst eine Seite abwählen."
   },
   "finam": {
+    "error_revoked": "Demoschlüssel widerrufen.",
+    "error_expired": "Sitzung abgelaufen.",
+    "error_rights": "Keine Berechtigung für diese Funktion.",
+    "error_rate": "Zu viele Anfragen. In 30 Sekunden erneut versuchen.",
+    "error_storage": "Sicherer Speicher nicht verfügbar.",
     "simulator": "Finam-Simulator",
     "offline": "Schreibgeschützte Demo mit lokal simulierten Daten.",
     "error": "Anfrage fehlgeschlagen. Verbindung und sicheren Speicher prüfen.",

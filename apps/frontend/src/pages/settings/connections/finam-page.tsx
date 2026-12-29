@@ -7,6 +7,7 @@ import { finam } from "@/adapters";
 import type { FinamStatus } from "@/adapters/tauri/finam";
 import { useBalancePrivacy } from "@/hooks/use-balance-privacy";
 import { QueryKeys } from "@/lib/query-keys";
+import { BackendError } from "@/lib/backend-error";
 import { SettingsHeader } from "../settings-header";
 
 export function ConnectionsPage() {
@@ -31,44 +32,52 @@ export function FinamPage() {
   const { isBalanceHidden } = useBalancePrivacy();
   // Never put a broker snapshot in a persisted query or browser storage.
   const [status, setStatus] = useState<FinamStatus>();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string>();
   const [pending, setPending] = useState<"settings" | "read" | null>(null);
   const [sample, setSample] = useState("");
-  const request = useRef(0);
+  const request = useRef({ sequence: 0 }).current;
 
   const run = useCallback(
     async (action: () => Promise<FinamStatus | string>, read = false) => {
-      const id = ++request.current;
-      setError(false);
+      const id = ++request.sequence;
+      setError(undefined);
       setSample("");
       setPending(read ? "read" : "settings");
       try {
         const result = await action();
-        if (request.current !== id) return;
+        if (request.sequence !== id) return;
         if (typeof result === "string") setSample(result);
         else {
           setStatus(result);
           if (!read)
             void client.invalidateQueries({ queryKey: [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS] });
         }
-      } catch {
-        if (request.current !== id) return;
+      } catch (cause) {
+        if (request.sequence !== id) return;
         setStatus(undefined);
-        setError(true);
+        const code = cause instanceof BackendError ? cause.errorCode : "internal_error";
+        const keys: Record<string, string> = {
+          unauthorized: "settings:finam.error_revoked",
+          provider_unavailable: "settings:finam.error_expired",
+          forbidden: "settings:finam.error_rights",
+          RATE_LIMITED: "settings:finam.error_rate",
+          SECRET_STORE_UNAVAILABLE: "settings:finam.error_storage",
+        };
+        setError(keys[code] ?? "settings:finam.error");
       } finally {
-        if (request.current === id) setPending(null);
+        if (request.sequence === id) setPending(null);
       }
     },
-    [client],
+    [client, request],
   );
 
   useEffect(() => {
     setStatus(undefined);
     if (finam) void run(finam.status, true);
     return () => {
-      request.current++;
+      request.sequence++;
     };
-  }, [run]);
+  }, [run, request]);
 
   if (!finam) return null;
   const locked = pending === "settings";
@@ -102,7 +111,7 @@ export function FinamPage() {
           <p className="text-muted-foreground text-sm">{t("settings:finam.offline")}</p>
           {error && (
             <div role="alert" className="space-y-3">
-              <p>{t("settings:finam.error")}</p>
+              <p>{t(error)}</p>
               <Button variant="outline" onClick={() => run(finam.status, true)}>
                 {t("common:retry")}
               </Button>
@@ -199,7 +208,10 @@ export function FinamPage() {
             </div>
             <Button
               disabled={!!pending || !status.selectedAccount}
-              onClick={() => run(finam.refresh, true)}
+              onClick={() => {
+                const account = status.selectedAccount;
+                if (account) void run(() => finam.refresh(account), true);
+              }}
             >
               {t("settings:finam.refresh")}
             </Button>

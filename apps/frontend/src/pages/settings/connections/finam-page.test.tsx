@@ -6,6 +6,8 @@ import { PrivacyProvider } from "@/context/privacy-context";
 import { useBalancePrivacy } from "@/hooks/use-balance-privacy";
 import type { FinamStatus } from "@/adapters/tauri/finam";
 import { FinamPage } from "./finam-page";
+import { BackendError } from "@/lib/backend-error";
+import i18n from "i18next";
 
 const api = vi.hoisted(() => ({
   status: vi.fn(),
@@ -52,20 +54,28 @@ afterEach(() => {
 });
 it("only reads on demand and ignores a late snapshot after switching accounts", async () => {
   api.status.mockResolvedValue(connected);
-  api.select.mockImplementation(async (id: string) => ({ ...connected, selectedAccount: id }));
-  const delayed = Promise.withResolvers<FinamStatus>();
-  api.refresh.mockReturnValue(delayed.promise);
+  api.select.mockImplementation((id: string) =>
+    Promise.resolve({ ...connected, selectedAccount: id }),
+  );
+  let resolve!: (value: FinamStatus) => void;
+  const delayed = new Promise<FinamStatus>((done) => {
+    resolve = done;
+  });
+  api.refresh.mockReturnValue(delayed);
   show();
   fireEvent.click(await screen.findByRole("button", { name: "Account 2" }));
   const refresh = screen.getByRole("button", { name: "Refresh account" });
   await waitFor(() => expect(refresh).toBeEnabled());
   expect(api.refresh).not.toHaveBeenCalled();
   fireEvent.click(refresh);
-  expect(api.refresh).toHaveBeenCalledOnce();
+  expect(api.refresh).toHaveBeenCalledExactlyOnceWith("b");
   const first = screen.getByRole("button", { name: "Account 1" });
   fireEvent.click(first);
   await waitFor(() => expect(first).toHaveAttribute("aria-pressed", "true"));
-  await act(async () => delayed.resolve({ ...connected, selectedAccount: "b", snapshot }));
+  await act(async () => {
+    resolve({ ...connected, selectedAccount: "b", snapshot });
+    await delayed;
+  });
   expect(first).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByText(/PAPER-B/)).toBeNull();
   expect(screen.queryByText(/25000/)).toBeNull();
@@ -86,4 +96,17 @@ it("masks the snapshot even after a remount if preference writes fail", async ()
   write.mockRestore();
   const reset = renderHook(useBalancePrivacy, { wrapper: PrivacyProvider });
   act(() => reset.result.current.toggleBalanceVisibility());
+});
+
+it.each([
+  ["unauthorized", "error_revoked"],
+  ["provider_unavailable", "error_expired"],
+  ["forbidden", "error_rights"],
+  ["RATE_LIMITED", "error_rate"],
+  ["SECRET_STORE_UNAVAILABLE", "error_storage"],
+])("shows the reviewed %s error without diagnostic text", async (code, key) => {
+  api.status.mockRejectedValueOnce(new BackendError(code));
+  show();
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(i18n.t(`settings:finam.${key}`));
 });

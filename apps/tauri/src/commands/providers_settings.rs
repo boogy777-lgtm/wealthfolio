@@ -8,8 +8,13 @@ use super::error::CommandResult;
 pub async fn get_market_data_providers_settings(
     context: ProfileAccess,
 ) -> CommandResult<Vec<ProviderInfo>> {
-    let context = context.context()?;
-    Ok(context.quote_service.get_providers_info().await?)
+    let runtime = context.context()?;
+    let mut providers = runtime.quote_service.get_providers_info().await?;
+    // A saved preference cannot reactivate a session after a cold start.
+    if let Some(provider) = providers.iter_mut().find(|p| p.id == "FINAM") {
+        provider.enabled &= context.finam.quotes_enabled();
+    }
+    Ok(providers)
 }
 
 #[tauri::command]

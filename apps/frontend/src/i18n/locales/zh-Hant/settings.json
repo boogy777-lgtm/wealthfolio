@@ -5,6 +5,11 @@
     "limit": "請先取消選取一個頁面。"
   },
   "finam": {
+    "error_revoked": "示範金鑰已撤銷。",
+    "error_expired": "工作階段已過期。",
+    "error_rights": "無權使用此功能。",
+    "error_rate": "請求過多，請在 30 秒後重試。",
+    "error_storage": "安全儲存空間無法使用。",
     "simulator": "Finam 模擬器",
     "offline": "唯讀示範，所有資料均在本機模擬。",
     "error": "請求失敗。請檢查連線與安全儲存空間。",

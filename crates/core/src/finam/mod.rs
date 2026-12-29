@@ -285,7 +285,7 @@ impl FinamService {
         s.snapshot = None;
         self.status_locked(&s)
     }
-    pub fn refresh_account(&self) -> Result<Status> {
+    pub fn refresh_account(&self, requested: &str) -> Result<Status> {
         let mut s = self.lock()?;
         if s.retired || !s.connected || !s.flags[2] {
             return Err(Error::Off);
@@ -294,7 +294,12 @@ impl FinamService {
         if !s.flags[2] {
             return Err(Error::Off);
         }
+        // Bind the button press to its account, even when a newer selection
+        // reaches the runtime before this IPC request.
         let id = s.selected.clone().ok_or(Error::Select)?;
+        if id != requested {
+            return Err(Error::Stale);
+        }
         let at = now();
         let raw = s.broker.send(Op::Snapshot, Some(&id), at)?;
         transport::decode(Op::Snapshot, &raw, Some(&id), at)?;
@@ -438,12 +443,16 @@ mod tests {
                 assert_eq!(s.broker.counts.history, u32::from(mask & 1 != 0));
                 assert_eq!(s.broker.counts.stream, u32::from(mask & 2 != 0));
             }
-            assert!(svc.refresh_account().is_err());
+            assert!(svc.refresh_account("test-sim-1").is_err());
             assert_eq!(svc.lock().unwrap().broker.counts.account, 0);
             if mask & 4 != 0 {
                 svc.select_account("test-sim-1".into()).unwrap();
                 assert_eq!(svc.lock().unwrap().broker.counts.account, 0);
-                assert!(svc.refresh_account().unwrap().snapshot.is_some());
+                assert!(svc
+                    .refresh_account("test-sim-1")
+                    .unwrap()
+                    .snapshot
+                    .is_some());
             }
         }
     }
@@ -471,7 +480,7 @@ mod tests {
         svc.connect(Some(DEMO_KEY.into())).unwrap();
         svc.set_permissions(true, true, true).unwrap();
         svc.select_account("test-sim-1".into()).unwrap();
-        svc.refresh_account().unwrap();
+        svc.refresh_account("test-sim-1").unwrap();
         let status = svc.disconnect().unwrap();
         assert!(status.has_key);
         assert!(status.snapshot.is_none());
@@ -507,6 +516,112 @@ mod tests {
         svc.retire();
         assert!(matches!(svc.accept_quote(ticket), Err(Error::Stale)));
     }
+    #[test]
+    fn reordered_refresh_cannot_read_the_new_selection() {
+        let svc = service();
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        svc.set_permissions(false, false, true).unwrap();
+        svc.select_account("test-sim-2".into()).unwrap();
+        svc.select_account("test-sim-1".into()).unwrap();
+        assert!(matches!(
+            svc.refresh_account("test-sim-2"),
+            Err(Error::Stale)
+        ));
+        assert_eq!(svc.lock().unwrap().broker.counts.account, 0);
+        assert!(svc.status().unwrap().snapshot.is_none());
+        assert!(svc
+            .refresh_account("test-sim-1")
+            .unwrap()
+            .snapshot
+            .is_some());
+    }
+
+    #[test]
+    fn unavailable_or_revoked_session_cannot_keep_a_snapshot() {
+        use transport::Fault;
+        for fault in [
+            Fault::Revoked,
+            Fault::Expired,
+            Fault::BadDelay,
+            Fault::MissingReadOnly,
+        ] {
+            let svc = service();
+            svc.connect(Some(DEMO_KEY.into())).unwrap();
+            svc.set_permissions(true, true, true).unwrap();
+            svc.select_account("test-sim-2".into()).unwrap();
+            assert!(svc
+                .refresh_account("test-sim-2")
+                .unwrap()
+                .snapshot
+                .is_some());
+            {
+                let mut s = svc.lock().unwrap();
+                s.session.as_mut().unwrap().until = 0;
+                s.broker.fault = fault;
+            }
+            assert!(svc.demo_quote().is_err());
+            assert!(svc.demo_stream().is_err());
+            let status = svc.status().unwrap();
+            assert!(!status.connected && status.snapshot.is_none());
+            assert_eq!(svc.lock().unwrap().broker.counts.sessions, 2);
+        }
+    }
+
+    #[test]
+    fn quote_entitlement_and_account_entitlement_do_not_imply_each_other() {
+        use transport::Fault;
+        for fault in [Fault::Forbidden, Fault::OtherMic] {
+            let svc = service();
+            svc.lock().unwrap().broker.fault = fault;
+            svc.connect(Some(DEMO_KEY.into())).unwrap();
+            assert!(matches!(
+                svc.set_permissions(true, false, false),
+                Err(Error::Rights)
+            ));
+            svc.set_permissions(false, false, true).unwrap();
+            svc.select_account("test-sim-2".into()).unwrap();
+            let status = svc.refresh_account("test-sim-2").unwrap();
+            assert_eq!(status.snapshot.unwrap().positions[0].symbol, "PAPER-B");
+            assert!(svc.demo_quote().is_err());
+            assert_eq!(svc.lock().unwrap().broker.counts.quotes, 0);
+        }
+        let svc = service();
+        svc.lock().unwrap().broker.fault = Fault::NoAccounts;
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        assert!(matches!(
+            svc.set_permissions(false, false, true),
+            Err(Error::Rights)
+        ));
+        svc.set_permissions(true, true, false).unwrap();
+        assert!(svc.demo_quote().is_ok());
+        assert_eq!(svc.lock().unwrap().broker.counts.account, 0);
+    }
+
+    #[test]
+    fn bad_replies_are_discarded_without_retry_or_cross_account_delivery() {
+        use transport::Fault;
+        let svc = service();
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        svc.set_permissions(true, true, true).unwrap();
+        svc.select_account("test-sim-2".into()).unwrap();
+        svc.lock().unwrap().broker.fault = Fault::WrongAccount;
+        assert!(matches!(
+            svc.refresh_account("test-sim-2"),
+            Err(Error::Stale)
+        ));
+        assert!(svc.status().unwrap().snapshot.is_none());
+        svc.lock().unwrap().broker.fault = Fault::NoHandshake;
+        assert!(matches!(svc.demo_stream(), Err(Error::Protocol)));
+        for fault in [Fault::BadQuote, Fault::WrongVenue] {
+            svc.lock().unwrap().broker.fault = fault;
+            assert!(svc.demo_quote().is_err());
+        }
+        svc.lock().unwrap().broker.fault = Fault::Rate;
+        let before = now();
+        assert!(matches!(svc.demo_quote(), Err(Error::Rate(until)) if until >= before+30));
+        assert_eq!(svc.lock().unwrap().broker.counts.quotes, 3);
+    }
+
     #[test]
     fn key_with_trading_access_is_rejected() {
         let svc = service();

@@ -25,7 +25,7 @@ export const finam = {
   permissions: (quotes: boolean, stream: boolean, account: boolean) =>
     invoke<FinamStatus>("finam_set_permissions", { quotes, stream, account }),
   select: (accountId: string) => invoke<FinamStatus>("finam_select_account", { accountId }),
-  refresh: () => invoke<FinamStatus>("finam_refresh_account"),
+  refresh: (accountId: string) => invoke<FinamStatus>("finam_refresh_account", { accountId }),
   disconnect: () => invoke<FinamStatus>("finam_disconnect"),
   remove: () => invoke<FinamStatus>("finam_delete"),
   quote: () => invoke<{ symbol: string; last: string }>("finam_demo_quote"),

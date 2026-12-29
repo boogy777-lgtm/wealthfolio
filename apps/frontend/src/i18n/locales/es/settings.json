@@ -5,6 +5,11 @@
     "limit": "Desmarca una página antes de elegir otra."
   },
   "finam": {
+    "error_revoked": "Clave de prueba revocada.",
+    "error_expired": "La sesión ha caducado.",
+    "error_rights": "Sin permiso para esta función.",
+    "error_rate": "Demasiadas solicitudes. Reinténtalo en 30 segundos.",
+    "error_storage": "Almacenamiento seguro no disponible.",
     "simulator": "Simulador de Finam",
     "offline": "Demostración de solo lectura con datos simulados en el dispositivo.",
     "error": "La solicitud falló. Comprueba la conexión y el almacenamiento seguro.",

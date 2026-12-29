@@ -17,6 +17,14 @@ fn err() -> MarketDataError {
         message: "Demo data unavailable".into(),
     }
 }
+fn provider_error(error: super::Error) -> MarketDataError {
+    match error {
+        super::Error::Rate(_) => MarketDataError::RateLimited {
+            provider: "FINAM".into(),
+        },
+        _ => err(),
+    }
+}
 fn valid(context: &QuoteContext, instrument: &ProviderInstrument) -> bool {
     context
         .currency_hint
@@ -65,7 +73,7 @@ impl MarketDataProvider for FinamProvider {
                 "Demo instrument unavailable".into(),
             ));
         }
-        let v = self.0.demo_quote().map_err(|_| err())?;
+        let v = self.0.demo_quote().map_err(provider_error)?;
         let timestamp = DateTime::parse_from_rfc3339(field(&v, "timestamp")?)
             .map_err(|_| err())?
             .with_timezone(&Utc);
@@ -84,7 +92,7 @@ impl MarketDataProvider for FinamProvider {
                 "Demo instrument unavailable".into(),
             ));
         }
-        let raw = self.0.demo_history_raw().map_err(|_| err())?;
+        let raw = self.0.demo_history_raw().map_err(provider_error)?;
         let mut result = Vec::new();
         for bar in raw["bars"].as_array().ok_or_else(err)? {
             let time = DateTime::parse_from_rfc3339(field(bar, "timestamp")?)
@@ -141,7 +149,10 @@ impl DemoRegistry {
             .registry
             .fetch_latest_quote(&Self::context())
             .await
-            .map_err(|_| super::Error::Contract)?;
+            .map_err(|error| match error {
+                MarketDataError::RateLimited { .. } => super::Error::Rate(0),
+                _ => super::Error::Contract,
+            })?;
         self.service.accept_quote(ticket)?;
         Ok(
             serde_json::json!({"symbol":"ALFA@MISX", "source":"FINAM", "last":quote.close.to_string(), "timestamp":quote.timestamp.to_rfc3339()}),
@@ -192,6 +203,11 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(history.len(), 3);
+        service.lock().unwrap().broker.fault = super::super::transport::Fault::Rate;
+        assert!(matches!(
+            registry.quote().await,
+            Err(super::super::Error::Rate(_))
+        ));
         service.set_permissions(false, false, false).unwrap();
         assert!(registry.quote().await.is_err());
     }

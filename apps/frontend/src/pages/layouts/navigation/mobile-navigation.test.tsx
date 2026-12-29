@@ -118,20 +118,17 @@ it("opens the launcher exactly once from More without navigating to a hash", asy
   expect(screen.getByText("/settings/navigation")).toBeInTheDocument();
 });
 
-it("preserves pins and the extra landscape slot by default, then respects explicit choices", () => {
+it("keeps four slots across rerenders and respects explicit choices over pins", () => {
   const { result, rerender } = renderHook(
-    ({ pinned, landscape }) => {
+    ({ pinned }) => {
       const navigation = useNavigation();
-      return useMobileNavigation(
-        {
-          ...navigation,
-          pinnedAddons: pinned ? [analytics] : [],
-          addonMenuItems: pinned ? [] : [analytics],
-        },
-        landscape,
-      );
+      return useMobileNavigation({
+        ...navigation,
+        pinnedAddons: pinned ? [analytics] : [],
+        addonMenuItems: pinned ? [] : [analytics],
+      });
     },
-    { initialProps: { pinned: true, landscape: false } },
+    { initialProps: { pinned: true } },
   );
   expect(titles(result.current.visibleItems)).toEqual([
     "Dashboard",
@@ -140,19 +137,18 @@ it("preserves pins and the extra landscape slot by default, then respects explic
     "Search",
   ]);
   expect(titles(result.current.standardMenuItems)).toContain("Holdings");
-  rerender({ pinned: true, landscape: true });
+  rerender({ pinned: true });
   expect(titles(result.current.visibleItems)).toEqual([
     "Dashboard",
     "Insights",
-    "Holdings",
     "Analytics",
     "Search",
   ]);
-  rerender({ pinned: false, landscape: false });
+  rerender({ pinned: false });
   expect(titles(result.current.visibleItems)).toEqual(defaults);
   expect(result.current.addonItems).toEqual([analytics]);
   act(() => result.current.save([analytics.id, "/goals", "#search", "/connect"]));
-  rerender({ pinned: true, landscape: true });
+  rerender({ pinned: true });
   expect(titles(result.current.visibleItems)).toEqual(["Analytics", "Goals", "Search", "Connect"]);
   expect(result.current.addonItems).toEqual([]);
 });

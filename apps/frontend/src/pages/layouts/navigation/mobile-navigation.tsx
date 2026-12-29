@@ -9,11 +9,7 @@ export const MOBILE_NAV_STORAGE_KEY = "wealthfolio:mobile-nav-items";
 export const MOBILE_NAV_LIMIT = 4;
 
 /** Filter only the buttons. Hidden destinations keep their routes and screen stacks. */
-export function useMobileNavigation(
-  navigation: NavigationProps,
-  isLandscape = false,
-  connectIcon?: ReactNode,
-) {
+export function useMobileNavigation(navigation: NavigationProps, connectIcon?: ReactNode) {
   const { t } = useTranslation();
   const [saved, save] = usePersistentState<string[]>(MOBILE_NAV_STORAGE_KEY, []);
   const search = {
@@ -27,8 +23,8 @@ export function useMobileNavigation(
   const addons = [...pinned, ...(navigation.addonMenuItems ?? navigation.addons ?? [])];
   const items = [...new Map([...standard, ...addons].map((item) => [item.href, item])).values()];
 
-  // Keep the installed version's pin and extra landscape slot until a custom order is saved.
-  const primaryCount = (pinned.length ? 2 : 3) + Number(isLandscape);
+  // Keep More in the fifth slot on rotation, even before a custom order is saved.
+  const primaryCount = pinned.length ? 2 : 3;
   const defaults = [...navigation.primary.slice(0, primaryCount), ...pinned.slice(0, 1), search];
 
   // Never write on load. A saved add-on can register after the first render.

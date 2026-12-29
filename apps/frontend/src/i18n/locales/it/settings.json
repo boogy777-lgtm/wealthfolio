@@ -5,6 +5,11 @@
     "limit": "Deseleziona una pagina prima di sceglierne un’altra."
   },
   "finam": {
+    "error_revoked": "Chiave demo revocata.",
+    "error_expired": "Sessione scaduta.",
+    "error_rights": "Accesso negato a questa funzione.",
+    "error_rate": "Troppe richieste. Riprova tra 30 secondi.",
+    "error_storage": "Archivio sicuro non disponibile.",
     "simulator": "Simulatore Finam",
     "offline": "Demo di sola lettura con dati simulati sul dispositivo.",
     "error": "Richiesta non riuscita. Verifica la connessione e l’archivio sicuro.",

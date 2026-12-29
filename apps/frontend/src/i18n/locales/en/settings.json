@@ -5,6 +5,11 @@
     "limit": "Uncheck a page before selecting another one."
   },
   "finam": {
+    "error_revoked": "Demo key revoked.",
+    "error_expired": "Session expired.",
+    "error_rights": "Access denied for this function.",
+    "error_rate": "Too many requests. Try again in 30 seconds.",
+    "error_storage": "Secret storage unavailable.",
     "simulator": "Finam simulator",
     "offline": "Read-only demo. All data is simulated on this device.",
     "error": "Could not complete the request. Check the connection and secure storage.",

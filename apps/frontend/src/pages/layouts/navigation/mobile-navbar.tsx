@@ -9,15 +9,7 @@ import { usePlatform } from "@/hooks/use-platform";
 import { cn } from "@/lib/utils";
 import { Icons, Sheet, SheetContent, SheetTitle } from "@wealthfolio/ui";
 import { motion } from "motion/react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMobileStack } from "../mobile-stack/use-mobile-stack";
@@ -35,18 +27,6 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileView, setProfileView] = useState(false);
-  const [isLandscape, setIsLandscape] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(orientation: landscape)").matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia("(orientation: landscape)");
-    const onOrientationChange = () => setIsLandscape(query.matches);
-    onOrientationChange();
-    query.addEventListener("change", onOrientationChange);
-    return () => query.removeEventListener("change", onOrientationChange);
-  }, []);
-
   const profileContext = useProfile();
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
@@ -147,7 +127,6 @@ export function MobileNavBar({ navigation }: MobileNavBarProps) {
 
   const { visibleItems, standardMenuItems, addonItems } = useMobileNavigation(
     navigation,
-    isLandscape,
     <SyncStatusIcon status={syncStatus} className="size-6" />,
   );
   const moreItems = [...standardMenuItems, ...addonItems];
