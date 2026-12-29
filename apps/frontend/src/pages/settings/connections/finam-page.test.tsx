@@ -170,7 +170,9 @@ it("keeps the simulator keyless and never calls the account API when connecting 
 it.each(["ltr", "rtl"] as const)(
   "only accepts an explicit read-only key and MISX symbol in %s",
   async (dir) => {
-    api.status.mockResolvedValue({ ...disconnected, readOnlyMode: true });
+    api.status
+      .mockResolvedValueOnce({ ...disconnected, readOnlyMode: true })
+      .mockResolvedValue({ ...live, quotesEnabled: true });
     api.connect.mockResolvedValue({ ...live, quotesEnabled: true });
     api.quote.mockResolvedValue({ symbol: "SBER@MISX", last: "123.45" });
     const { client } = show(dir);
@@ -365,4 +367,20 @@ it("rejects a response for an earlier selection of the same account", async () =
   );
   expect(screen.queryByText(/PAPER-B|25000/)).toBeNull();
   expect(api.refresh).toHaveBeenCalledTimes(1);
+});
+
+it("drops a previous snapshot when quote renewal withdraws account access", async () => {
+  api.status
+    .mockResolvedValueOnce({ ...live, selectedAccount: "b", quotesEnabled: true, snapshot })
+    .mockResolvedValueOnce({ ...live, accounts: [], accountEnabled: false, quotesEnabled: true });
+  api.quote.mockResolvedValue({ symbol: "SBER@MISX", last: "123.45" });
+  show();
+  await screen.findByText("25000 RUB");
+  fireEvent.change(screen.getByLabelText("Symbol"), { target: { value: "SBER@MISX" } });
+  fireEvent.click(screen.getByRole("button", { name: "Test quote" }));
+  await screen.findByText("SBER@MISX · 123.45");
+  expect(screen.queryByText(/PAPER-B|25000/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Refresh account" })).toBeNull();
+  expect(api.status).toHaveBeenCalledTimes(2);
+  expect(api.refresh).not.toHaveBeenCalled();
 });

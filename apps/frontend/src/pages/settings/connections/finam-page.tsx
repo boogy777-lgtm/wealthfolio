@@ -29,7 +29,7 @@ const ERROR_KEYS: Record<string, string> = {
   conflict: "common:backendErrors.conflict",
 };
 
-type Operation = "status" | "settings" | "read";
+type Operation = "status" | "settings" | "read" | "liveQuote";
 
 export function ConnectionsPage() {
   const { t } = useTranslation();
@@ -72,14 +72,25 @@ export function FinamPage() {
   const run = useCallback(
     async (action: () => Promise<FinamStatus | string>, operation: Operation = "settings") => {
       const id = ++request.sequence;
+      let checkingStatus = operation === "status";
       setError(undefined);
       setSample("");
       setPending(operation);
       try {
         const result = await action();
         if (request.sequence !== id) return;
-        if (typeof result === "string") setSample(result);
-        else setStatus(result);
+        if (typeof result === "string") {
+          if (operation === "liveQuote") {
+            // The quote may have renewed the session and withdrawn account access.
+            checkingStatus = true;
+            const current = await finam.status();
+            if (request.sequence !== id) return;
+            setStatus(current);
+            if (!current.connected || !current.quotesEnabled || current.delaySeconds == null)
+              return;
+          }
+          setSample(result);
+        } else setStatus(result);
         if (operation === "settings")
           void client.invalidateQueries({ queryKey: [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS] });
       } catch (cause) {
@@ -87,7 +98,7 @@ export function FinamPage() {
         setStatus(undefined);
         const code = cause instanceof BackendError ? cause.errorCode : "internal_error";
         setError(ERROR_KEYS[code] ?? "settings:finam.error");
-        if (operation !== "status") {
+        if (!checkingStatus) {
           // A failed deletion can still have disconnected the client. Reconcile
           // local status once without replaying the action or any account read.
           void client.invalidateQueries({ queryKey: [QueryKeys.MARKET_DATA_PROVIDER_SETTINGS] });
@@ -295,10 +306,13 @@ export function FinamPage() {
                           setError("settings:finam.symbol_error");
                           return;
                         }
-                        void run(async () => {
-                          const q = await finam.quote(live ? symbol : undefined);
-                          return q.symbol + " · " + q.last;
-                        }, "read");
+                        void run(
+                          async () => {
+                            const q = await finam.quote(live ? symbol : undefined);
+                            return q.symbol + " · " + q.last;
+                          },
+                          live ? "liveQuote" : "read",
+                        );
                       }}
                     >
                       {t("settings:finam.test_quote")}
