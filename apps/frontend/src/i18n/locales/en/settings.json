@@ -5,6 +5,7 @@
     "limit": "Uncheck a page before selecting another one."
   },
   "finam": {
+    "connect": "Connect Finam",
     "archive": "M5 candle archive",
     "m5_symbol": "M5 symbol",
     "archive_info": "Save one UTC day to this profile only if your data plan permits local storage. Prices and volume use provider units. The trading calendar has not been verified.",
@@ -1845,6 +1846,7 @@
       "assets_updateDataSource": "Change asset data provider",
       "assets_updateQuoteMode": "Switch between market and manual prices",
       "quotes_update": "Update current prices",
+      "quotes_getCandles": "Read local intraday candles",
       "quotes_getHistory": "View price history",
       "performance_calculateHistory": "Calculate performance history",
       "performance_calculateSummary": "Calculate performance summary",

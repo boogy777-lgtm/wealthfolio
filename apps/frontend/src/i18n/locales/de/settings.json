@@ -5,6 +5,7 @@
     "limit": "Erst eine Seite abwählen."
   },
   "finam": {
+    "connect": "Finam verbinden",
     "archive": "M5-Kerzenarchiv",
     "m5_symbol": "M5-Symbol",
     "archive_info": "Speichern Sie einen UTC-Tag nur, wenn Ihr Tarif lokale Speicherung erlaubt. Preis und Volumen in Anbietereinheiten. Handelskalender ungeprüft.",
@@ -1845,6 +1846,7 @@
       "assets_updateDataSource": "Datenanbieter einer Anlage ändern",
       "assets_updateQuoteMode": "Zwischen Markt- und manuellen Kursen wechseln",
       "quotes_update": "Aktuelle Kurse aktualisieren",
+      "quotes_getCandles": "Lokale Intraday-Kerzen lesen",
       "quotes_getHistory": "Kursverlauf anzeigen",
       "performance_calculateHistory": "Historische Wertentwicklung berechnen",
       "performance_calculateSummary": "Zusammenfassung der Wertentwicklung berechnen",

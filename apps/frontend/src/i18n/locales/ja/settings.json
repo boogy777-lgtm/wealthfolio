@@ -5,6 +5,7 @@
     "limit": "先に他のページの選択を解除してください。"
   },
   "finam": {
+    "connect": "Finam に接続",
     "archive": "M5 ローソク足の履歴",
     "m5_symbol": "M5 銘柄",
     "archive_info": "契約でローカル保存が許可されている場合のみ、UTC の1日分をこのプロファイルに保存してください。価格と出来高は提供元の単位です。取引日程は未確認です。",
@@ -1818,6 +1819,7 @@
       "assets_updateDataSource": "資産データプロバイダーを変更",
       "assets_updateQuoteMode": "市場価格と手動価格を切り替え",
       "quotes_update": "現在の価格を更新",
+      "quotes_getCandles": "端末に保存された日中のローソク足を読み取る",
       "quotes_getHistory": "価格履歴を表示",
       "performance_calculateHistory": "パフォーマンス履歴を計算",
       "performance_calculateSummary": "パフォーマンス概要を計算",

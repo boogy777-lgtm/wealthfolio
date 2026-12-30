@@ -247,7 +247,7 @@ export function FinamPage() {
                   void run(() => finam.connect(status.hasKey, key));
                 }}
               >
-                {t("common:connect")} Finam
+                {t("settings:finam.connect")}
               </Button>
             </div>
           )}
@@ -355,7 +355,18 @@ export function FinamPage() {
             !pending &&
             !waiting
           }
-          onFailure={() => run(finam.status, "status")}
+          importM5={async (symbol, day) => {
+            const id = ++request.sequence;
+            setPending("read");
+            setSample("");
+            try {
+              return await finam.importM5(symbol, day);
+            } finally {
+              // Renewal can revoke account access even on a successful download.
+              // Never revive an old visit or supersede a later disconnect.
+              if (id === request.sequence) await run(finam.status, "status");
+            }
+          }}
         />
       )}
       {status?.connected && status.accountEnabled && status.accounts.length > 0 && (

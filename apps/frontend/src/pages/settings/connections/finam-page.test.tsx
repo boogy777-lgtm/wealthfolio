@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   connect: vi.fn(),
   permissions: vi.fn(),
   quote: vi.fn(),
+  archive: vi.fn(),
+  importM5: vi.fn(),
   stream: vi.fn(),
   select: vi.fn(),
   refresh: vi.fn(),
@@ -383,4 +385,44 @@ it("drops a previous snapshot when quote renewal withdraws account access", asyn
   expect(screen.queryByRole("button", { name: "Refresh account" })).toBeNull();
   expect(api.status).toHaveBeenCalledTimes(2);
   expect(api.refresh).not.toHaveBeenCalled();
+});
+
+it("reconciles a renewed session after M5 without reading the account", async () => {
+  const withQuotes = { ...live, quotesEnabled: true };
+  api.status
+    .mockResolvedValueOnce({ ...withQuotes, selectedAccount: "b", snapshot })
+    .mockResolvedValueOnce({ ...withQuotes, accountEnabled: false, accounts: [] });
+  api.importM5.mockResolvedValue({ inserted: 0, corrected: 0, unchanged: 0 });
+  api.archive.mockResolvedValue({
+    series: { instrument: "SBER@MISX", interval: "M5", source: "FINAM" },
+    rows: [],
+    gaps: [],
+  });
+  show();
+  expect(await screen.findByText("25000 RUB")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Download and save"));
+  await waitFor(() => expect(api.archive).toHaveBeenCalledTimes(1));
+  expect(api.status).toHaveBeenCalledTimes(2);
+  expect(api.refresh).not.toHaveBeenCalled();
+  expect(screen.queryByText("25000 RUB")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Refresh account" })).toBeNull();
+});
+
+it("does not restore the page after disconnect during a late M5 import", async () => {
+  api.status.mockResolvedValue({ ...live, quotesEnabled: true });
+  api.disconnect.mockResolvedValue({ ...disconnected, readOnlyMode: true });
+  let finish!: () => void;
+  api.importM5.mockReturnValue(
+    new Promise((resolve) => {
+      finish = () => resolve({ inserted: 1, corrected: 0, unchanged: 0 });
+    }),
+  );
+  show();
+  fireEvent.click(await screen.findByText("Download and save"));
+  fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  await screen.findByRole("button", { name: "Connect Finam" });
+  await act(async () => finish());
+  expect(api.status).toHaveBeenCalledTimes(1);
+  expect(api.refresh).not.toHaveBeenCalled();
+  expect(screen.getByText("Download and save")).toBeDisabled();
 });

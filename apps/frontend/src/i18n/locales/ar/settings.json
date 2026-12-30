@@ -5,6 +5,7 @@
     "limit": "ألغ تحديد صفحة قبل اختيار غيرها."
   },
   "finam": {
+    "connect": "الاتصال بـ Finam",
     "archive": "أرشيف شموع M5",
     "m5_symbol": "رمز M5",
     "archive_info": "احفظ بيانات يوم واحد بالتوقيت العالمي في هذا الملف فقط إذا كانت خطتك تسمح بالتخزين المحلي. السعر والحجم بوحدات المزود. لم يتم التحقق من تقويم التداول.",
@@ -2053,6 +2054,7 @@
       "assets_updateDataSource": "تغيير موفر بيانات الأصل",
       "assets_updateQuoteMode": "التبديل بين أسعار السوق والأسعار اليدوية",
       "quotes_update": "تحديث الأسعار الحالية",
+      "quotes_getCandles": "قراءة الشموع اللحظية المحفوظة محليًا",
       "quotes_getHistory": "عرض سجل الأسعار",
       "performance_calculateHistory": "حساب سجل الأداء",
       "performance_calculateSummary": "حساب ملخص الأداء",

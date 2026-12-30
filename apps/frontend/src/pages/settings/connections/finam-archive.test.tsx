@@ -25,7 +25,7 @@ afterEach(() => vi.resetAllMocks());
 
 it("reads exact profile data offline without starting an import", async () => {
   api.archive.mockResolvedValue(saved);
-  render(<FinamArchive live canImport={false} onFailure={vi.fn()} />);
+  render(<FinamArchive live canImport={false} importM5={api.importM5} />);
   expect(api.archive).not.toHaveBeenCalled();
   expect(screen.getByText("Download and save")).toBeDisabled();
   fireEvent.click(screen.getByText("Read archive"));
@@ -35,7 +35,7 @@ it("reads exact profile data offline without starting an import", async () => {
 it("imports only on request, then reads the same instrument and UTC day", async () => {
   api.importM5.mockResolvedValue({ inserted: 1, corrected: 0, unchanged: 0 });
   api.archive.mockResolvedValue(saved);
-  render(<FinamArchive live canImport onFailure={vi.fn()} />);
+  render(<FinamArchive live canImport importM5={api.importM5} />);
   fireEvent.click(screen.getByText("Download and save"));
   expect(await screen.findByText("101.123456789012345")).toBeInTheDocument();
   expect(api.importM5).toHaveBeenCalledTimes(1);
@@ -48,7 +48,7 @@ it("rejects a stale archive view after a symbol change", async () => {
       resolve = res;
     }),
   );
-  render(<FinamArchive live canImport onFailure={vi.fn()} />);
+  render(<FinamArchive live canImport importM5={api.importM5} />);
   fireEvent.click(screen.getByText("Read archive"));
   fireEvent.change(screen.getByDisplayValue("SBER@MISX"), { target: { value: "GAZP@MISX" } });
   await act(async () => resolve(saved));

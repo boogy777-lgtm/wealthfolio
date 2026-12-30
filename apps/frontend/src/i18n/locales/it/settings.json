@@ -5,6 +5,7 @@
     "limit": "Deseleziona una pagina prima di sceglierne un’altra."
   },
   "finam": {
+    "connect": "Collega Finam",
     "archive": "Archivio candele M5",
     "m5_symbol": "Simbolo M5",
     "archive_info": "Salva un giorno UTC nel profilo solo se il piano consente il salvataggio locale. Prezzi e volumi nelle unità del fornitore. Calendario non verificato.",
@@ -1897,6 +1898,7 @@
       "assets_updateDataSource": "Cambiare il fornitore di dati degli strumenti",
       "assets_updateQuoteMode": "Passare tra prezzi di mercato e prezzi manuali",
       "quotes_update": "Aggiornare i prezzi attuali",
+      "quotes_getCandles": "Leggere le candele intraday locali",
       "quotes_getHistory": "Visualizzare lo storico dei prezzi",
       "performance_calculateHistory": "Calcolare lo storico della performance",
       "performance_calculateSummary": "Calcolare il riepilogo della performance",

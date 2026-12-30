@@ -5,6 +5,7 @@
     "limit": "请先取消选中一个页面。"
   },
   "finam": {
+    "connect": "连接 Finam",
     "archive": "M5 蜡烛图存档",
     "m5_symbol": "M5 代码",
     "archive_info": "仅在套餐允许本地存储时，将一个 UTC 日的数据保存到此配置文件。价格和成交量使用提供商的单位。交易日历尚未核实。",
@@ -1818,6 +1819,7 @@
       "assets_updateDataSource": "更改资产数据源",
       "assets_updateQuoteMode": "在市场价格和手动价格之间切换",
       "quotes_update": "更新当前价格",
+      "quotes_getCandles": "读取本地日内蜡烛图数据",
       "quotes_getHistory": "查看历史价格",
       "performance_calculateHistory": "计算历史绩效",
       "performance_calculateSummary": "计算绩效摘要",

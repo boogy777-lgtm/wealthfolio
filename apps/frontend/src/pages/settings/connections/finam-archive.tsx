@@ -28,11 +28,11 @@ function previousDay() {
 interface Props {
   live: boolean;
   canImport: boolean;
-  onFailure: () => void;
+  importM5: NonNullable<typeof finam>["importM5"];
 }
 
 // The same local read works without a session. Only the save button can reach Finam.
-export function FinamArchive({ live, canImport, onFailure }: Props) {
+export function FinamArchive({ live, canImport, importM5 }: Props) {
   const { t } = useTranslation();
   const [ticker, setTicker] = useState(live ? "SBER@MISX" : "ALFA@MISX");
   const [day, setDay] = useState(() => (live ? previousDay() : "2026-12-28"));
@@ -63,7 +63,7 @@ export function FinamArchive({ live, canImport, onFailure }: Props) {
     setPending(true);
     try {
       if (download) {
-        const result = await finam.importM5(symbol, day);
+        const result = await importM5(symbol, day);
         if (id !== sequence.current) return;
         setReceived(result.inserted + result.corrected + result.unchanged);
       }
@@ -86,7 +86,6 @@ export function FinamArchive({ live, canImport, onFailure }: Props) {
               ? "symbol_error"
               : "error",
       );
-      if (download) onFailure();
     } finally {
       if (id === sequence.current) setPending(false);
     }

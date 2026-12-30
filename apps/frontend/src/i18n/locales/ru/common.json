@@ -32,7 +32,7 @@
   "addon_start_failed": "Не удалось запустить расширение «{{id}}»",
   "addon_open_external_title": "Открыть внешнюю страницу?",
   "addon_open_external_desc": "<addon/> запрашивает открытие <destination/> в браузере.",
-  "addon_open_external_confirm": "Открытые",
+  "addon_open_external_confirm": "Открыть",
   "addon_redirect_flow_note": "После входа результат получит только это расширение.",
   "addon_callback_sending": "Передаём результат входа в Wealthfolio…",
   "addon_callback_done_title": "Продолжить в Wealthfolio",

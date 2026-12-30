@@ -5,6 +5,7 @@
     "limit": "Сначала снимите отметку с одной из выбранных страниц."
   },
   "finam": {
+    "connect": "Подключить Finam",
     "archive": "Архив свечей M5",
     "m5_symbol": "Тикер M5",
     "archive_info": "Сохраняйте данные за сутки UTC в этом профиле, только если это разрешено вашим тарифом. Цена и объём указаны в единицах поставщика. Календарь торгов не проверен.",
@@ -439,7 +440,7 @@
   "addon_card_coming_soon": "Скоро",
   "addon_card_deprecated": "Устарело",
   "addon_card_unavailable": "Недоступно",
-  "addon_card_rate": "Курс",
+  "addon_card_rate": "Оценить",
   "addon_rating_title": "Оценить «{{name}}»",
   "addon_rating_description": "Расскажите о работе с расширением, чтобы помочь другим пользователям.",
   "addon_rating_question": "Как вы оцениваете расширение?",
@@ -1949,6 +1950,7 @@
       "assets_updateDataSource": "Смена поставщика данных об активе",
       "assets_updateQuoteMode": "Переключение между рыночными и ручными ценами",
       "quotes_update": "Обновление текущих цен",
+      "quotes_getCandles": "Чтение локальных внутридневных свечей",
       "quotes_getHistory": "Просмотр истории цен",
       "performance_calculateHistory": "Расчёт истории доходности",
       "performance_calculateSummary": "Расчёт сводки по доходности",
