@@ -362,6 +362,7 @@ export const ALLOWED_API_METHODS = new Set([
   "allocationTargets.getDrift",
   "quotes.update",
   "quotes.getHistory",
+  "quotes.getCandles",
   "performance.calculateHistory",
   "performance.calculateSummary",
   "performance.calculateAccountsSimple",

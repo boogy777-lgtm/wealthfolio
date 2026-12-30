@@ -15,8 +15,8 @@ const data=[100,100,100,104,101].map((close,i)=>({
   timestamp:'2026-01-'+(12+i)+'T15:00:00Z', close:String(close), assetId:id, dataSource:'DEMO', currency:'RUB',
 })).reverse();
 
-test('The three canonical files, digest, one link, all routes and only one requested method',()=>{
-  const file='terminal-analytics-0.2.0.zip';
+test('The three canonical files, digest, one link, all routes and two local methods',()=>{
+  const file='terminal-analytics-0.3.0.zip';
   const zip=readFileSync('dist/'+file);
   assert.equal(readFileSync('dist/SHA256SUMS','utf8').trim(),createHash('sha256').update(zip).digest('hex')+'  '+file);
   const items=unzipSync(zip);
@@ -24,16 +24,17 @@ test('The three canonical files, digest, one link, all routes and only one reque
   const m=JSON.parse(strFromU8(items['manifest.json']));
   assert.deepEqual(m,JSON.parse(readFileSync('manifest.json','utf8')));
   assert.equal(m.network,undefined);
-  assert.deepEqual(m.permissions.map(p=>[p.category,p.functions]),[['quotes',['getHistory']]]);
+  assert.deepEqual(m.permissions.map(p=>[p.category,p.functions]),[['quotes',['getHistory','getCandles']]]);
   assert.equal(m.contributes.links.sidebar.length,1);
   assert.equal(m.contributes.links.sidebar[0].route,'catalog');
-  assert.equal(m.contributes.routes.length,19);
-  assert.equal(new Set(m.contributes.routes.map(x=>x.id)).size,19);
-  assert.equal(new Set(m.contributes.routes.map(x=>x.path)).size,19);
+  assert.equal(m.contributes.routes.length,20);
+  assert.equal(new Set(m.contributes.routes.map(x=>x.id)).size,20);
+  assert.equal(new Set(m.contributes.routes.map(x=>x.path)).size,20);
   for(let i=1;i<=12;i++) assert(m.contributes.routes.some(x=>x.path==='bt-'+String(i).padStart(2,'0')));
   const code=strFromU8(items[m.main]);
   assert(code.includes(wasm));
   assert(code.includes('.api.quotes.getHistory('));
+  assert(code.includes('.api.quotes.getCandles('));
   assert.doesNotMatch(code,/\.api\.(?:network|secrets|accounts|portfolio|market|activities)|\bfetch\(|\bXMLHttpRequest\b|\bWebSocket\b|\blocalStorage\b|\bsessionStorage\b|\.quotes\.update\(/);
 });
 test('Daily descending decimal strings → chronological prices, two reads, stable input',async()=>{

@@ -268,6 +268,7 @@ export interface InternalHostAPI {
     refetchRecentDays?: number,
   ): Promise<void>;
   getQuoteHistory(symbol: string): Promise<Quote[]>;
+  getCandles?: SDKHostAPI["quotes"]["getCandles"];
   getMarketDataProviders(): Promise<MarketDataProviderInfo[]>;
 
   // Portfolio
@@ -748,6 +749,7 @@ export function createSDKHostAPIBridge(
     {
       update: internalAPI.updateQuote,
       getHistory: internalAPI.getQuoteHistory,
+      ...(internalAPI.getCandles ? { getCandles: internalAPI.getCandles } : {}),
     },
     "quotes",
     guard,

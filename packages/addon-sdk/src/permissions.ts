@@ -135,7 +135,7 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     id: 'quotes',
     name: 'Quote Management',
     description: 'Access to price quotes and historical data',
-    functions: ['update', 'getHistory'],
+    functions: ['update', 'getHistory', 'getCandles'],
     riskLevel: 'low',
   },
   {

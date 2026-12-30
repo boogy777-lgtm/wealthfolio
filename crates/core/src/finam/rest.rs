@@ -1,6 +1,6 @@
 //! Narrow Finam REST adapter. It contains no trading endpoints or persistence.
 //! Contract: https://api.finam.ru/docs/rest/ and Finam's auth_service.proto.
-use super::{Balance, Error, Position, Result, Snapshot};
+use super::{Balance, Candle, Error, Position, Result, Snapshot};
 use async_trait::async_trait;
 use chrono::{DateTime, SecondsFormat, Utc};
 use reqwest::{header, Client, Method, StatusCode};
@@ -214,6 +214,30 @@ impl RestClient {
             .await?;
         parse_snapshot(&body, account_id, Utc::now())
     }
+    pub(super) async fn bars(
+        &self,
+        session: &Session,
+        symbol: &str,
+        from: i64,
+        to: i64,
+    ) -> Result<Vec<Candle>> {
+        valid_session(session)?;
+        let delay = session.delay_seconds("MISX").ok_or(Error::Rights)?;
+        validate_request(symbol, from, to)?;
+        let start = DateTime::from_timestamp(from, 0)
+            .ok_or(Error::Input)?
+            .to_rfc3339_opts(SecondsFormat::Secs, true);
+        let end = DateTime::from_timestamp(to, 0)
+            .ok_or(Error::Input)?
+            .to_rfc3339_opts(SecondsFormat::Secs, true);
+        let path = format!("/v1/instruments/{}/bars?timeframe=TIME_FRAME_M5&interval.start_time={}&interval.end_time={}", segment(symbol)?, urlencoding::encode(&start), urlencoding::encode(&end));
+        let body = self
+            .send(Method::GET, &path, None, Some(&session.token), false)
+            .await?;
+        let mut bars = parse_bars(&body, symbol, from, to)?;
+        retain_mature_bars(&mut bars, Utc::now().timestamp(), delay);
+        Ok(bars)
+    }
     pub(super) async fn quote(&self, session: &Session, symbol: &str) -> Result<Quote> {
         valid_session(session)?;
         let (_, mic) = symbol.rsplit_once('@').ok_or(Error::Input)?;
@@ -227,6 +251,94 @@ impl RestClient {
         parse_quote(&body, symbol)
     }
 }
+// Conservative local policy, not a provider guarantee of candle finality.
+fn retain_mature_bars(bars: &mut Vec<Candle>, now: i64, delay_seconds: u32) {
+    bars.retain(|bar| {
+        bar.timestamp
+            .checked_add(300 + i64::from(delay_seconds))
+            .is_some_and(|end| end <= now)
+    });
+}
+
+pub(super) fn validate_request(symbol: &str, from: i64, to: i64) -> Result<()> {
+    let code = symbol.strip_suffix("@MISX").ok_or(Error::Input)?;
+    if code.is_empty()
+        || code.len() > 32
+        || !code.as_bytes()[0].is_ascii_alphanumeric()
+        || !code.bytes().all(|c| {
+            c.is_ascii_uppercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-')
+        })
+        || from >= to
+        || from < -62_135_596_800
+        || to > 253_402_300_799
+        || to
+            .checked_sub(from)
+            .is_none_or(|span| span > 30 * 24 * 60 * 60)
+        || DateTime::from_timestamp(from, 0).is_none()
+        || DateTime::from_timestamp(to, 0).is_none()
+    {
+        return Err(Error::Input);
+    }
+    Ok(())
+}
+
+pub(super) fn parse_bars(bytes: &[u8], symbol: &str, from: i64, to: i64) -> Result<Vec<Candle>> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| Error::Contract)?;
+    if text(&v, "symbol")? != symbol {
+        return Err(Error::Contract);
+    }
+    let bars = v
+        .get("bars")
+        .and_then(|v| v.as_array())
+        .ok_or(Error::Contract)?;
+    let mut previous = None;
+    let mut result = Vec::with_capacity(bars.len());
+    for bar in bars {
+        let ts =
+            DateTime::parse_from_rfc3339(text(bar, "timestamp")?).map_err(|_| Error::Contract)?;
+        let timestamp = ts.timestamp();
+        if ts.timestamp_subsec_nanos() != 0
+            || timestamp < from
+            || timestamp > to
+            || timestamp.rem_euclid(300) != 0
+            || previous.is_some_and(|p| timestamp <= p)
+        {
+            return Err(Error::Contract);
+        }
+        let get = |field: &str| -> Result<Decimal> {
+            let val = decimal(text(&bar[field], "value")?)?;
+            Decimal::from_str_exact(&val).map_err(|_| Error::Contract)
+        };
+        let candle = Candle {
+            timestamp,
+            open: get("open")?,
+            high: get("high")?,
+            low: get("low")?,
+            close: get("close")?,
+            volume: get("volume")?,
+        };
+        if candle.open <= Decimal::ZERO
+            || candle.high <= Decimal::ZERO
+            || candle.low <= Decimal::ZERO
+            || candle.close <= Decimal::ZERO
+            || candle.volume < Decimal::ZERO
+            || candle.low > candle.open
+            || candle.low > candle.close
+            || candle.high < candle.open
+            || candle.high < candle.close
+            || candle.low > candle.high
+        {
+            return Err(Error::Contract);
+        }
+        previous = Some(timestamp);
+        // Some Finam replies include the documented exclusive end; validate and drop it.
+        if timestamp < to {
+            result.push(candle);
+        }
+    }
+    Ok(result)
+}
+
 fn valid_session(s: &Session) -> Result<()> {
     if s.expires_at <= Utc::now().timestamp() {
         Err(Error::Expired)
@@ -572,6 +684,121 @@ mod tests {
         assert!(decimal("0.12345678901234567890123456789").is_err());
         assert!(decimal("NaN").is_err());
     }
+    #[tokio::test]
+    async fn bars_use_official_path_and_exact_decimals() {
+        let fake = Fake::new(vec![json!({"symbol":"A@MISX", "bars":[
+            {"timestamp":"2020-01-01T00:00:00Z", "open":{"value":"1.23"}, "high":{"value":"2"}, "low":{"value":"1"}, "close":{"value":"1.5"}, "volume":{"value":"0"}}
+        ]})]);
+        let client = RestClient {
+            transport: fake.clone(),
+        };
+        let session = Session::fixture(vec![], 4_102_444_800);
+        let from = 1_577_836_800;
+        let bars = client
+            .bars(&session, "A@MISX", from, from + 300)
+            .await
+            .unwrap();
+        assert_eq!(bars[0].open, Decimal::from_str_exact("1.23").unwrap());
+        assert_eq!(bars[0].volume, Decimal::ZERO);
+        let mut near = bars.clone();
+        retain_mature_bars(&mut near, from + 299, 0);
+        assert!(near.is_empty());
+        let mut delayed = bars.clone();
+        retain_mature_bars(&mut delayed, from + 300 + 899, 900);
+        assert!(delayed.is_empty());
+        let mut ready = bars.clone();
+        retain_mature_bars(&mut ready, from + 300 + 900, 900);
+        assert_eq!(ready.len(), 1);
+        assert_eq!(fake.calls.lock().unwrap()[0].1, "/v1/instruments/A%40MISX/bars?timeframe=TIME_FRAME_M5&interval.start_time=2020-01-01T00%3A00%3A00Z&interval.end_time=2020-01-01T00%3A05%3A00Z");
+    }
+
+    #[test]
+    fn bars_drop_inclusive_wire_end_for_adjacent_windows() {
+        let from = 1_577_836_800;
+        let row = |timestamp: &str| json!({"timestamp":timestamp,"open":{"value":"1"},"high":{"value":"2"},"low":{"value":"1"},"close":{"value":"1.5"},"volume":{"value":"0"}});
+        let first = json!({"symbol":"A@MISX", "bars":[row("2020-01-01T00:00:00Z"),row("2020-01-01T00:05:00Z")]});
+        let second = json!({"symbol":"A@MISX", "bars":[row("2020-01-01T00:05:00Z"),row("2020-01-01T00:10:00Z")]});
+        let left = parse_bars(
+            &serde_json::to_vec(&first).unwrap(),
+            "A@MISX",
+            from,
+            from + 300,
+        )
+        .unwrap();
+        let right = parse_bars(
+            &serde_json::to_vec(&second).unwrap(),
+            "A@MISX",
+            from + 300,
+            from + 600,
+        )
+        .unwrap();
+        assert_eq!(
+            left.iter()
+                .chain(&right)
+                .map(|c| c.timestamp)
+                .collect::<Vec<_>>(),
+            vec![from, from + 300]
+        );
+        let mut malformed = first;
+        malformed["bars"][1]["close"]["value"] = json!("NaN");
+        assert!(parse_bars(
+            &serde_json::to_vec(&malformed).unwrap(),
+            "A@MISX",
+            from,
+            from + 300
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn bars_reject_invalid_wire_and_ranges() {
+        let from = 1_577_836_800;
+        let good = json!({"symbol":"A@MISX", "bars":[
+            {"timestamp":"2020-01-01T00:00:00Z", "open":{"value":"1"}, "high":{"value":"2"}, "low":{"value":"1"}, "close":{"value":"1.5"}, "volume":{"value":"0"}}
+        ]});
+        let parse = |v: &serde_json::Value| {
+            parse_bars(&serde_json::to_vec(v).unwrap(), "A@MISX", from, from + 300)
+        };
+        assert_eq!(parse(&good).unwrap().len(), 1);
+        let mut v = good.clone();
+        v["bars"] = json!([]);
+        assert!(parse(&v).unwrap().is_empty());
+        for (field, value) in [
+            ("open", "NaN"),
+            ("high", "0.9"),
+            ("low", "3"),
+            ("close", "-1"),
+            ("volume", "-1"),
+            ("volume", "0.12345678901234567890123456789"),
+        ] {
+            let mut v = good.clone();
+            v["bars"][0][field]["value"] = json!(value);
+            assert!(parse(&v).is_err(), "{field} {value}");
+        }
+        for ts in [
+            "2019-12-31T23:59:59Z",
+            "2020-01-01T00:10:00Z",
+            "2020-01-01T00:00:01Z",
+            "2020-01-01T00:00:00.1Z",
+            "bad",
+        ] {
+            let mut v = good.clone();
+            v["bars"][0]["timestamp"] = json!(ts);
+            assert!(parse(&v).is_err(), "{ts}");
+        }
+        let mut v = good.clone();
+        v["symbol"] = json!("OTHER@MISX");
+        assert!(parse(&v).is_err());
+        let mut v = good.clone();
+        let row = v["bars"][0].clone();
+        v["bars"].as_array_mut().unwrap().push(row);
+        assert!(parse(&v).is_err());
+        assert!(validate_request("A@MISX", from, from).is_err());
+        assert!(validate_request("A@MISX", from, from + 30 * 24 * 60 * 60 + 1).is_err());
+        assert!(validate_request("A@OTHER", from, from + 300).is_err());
+        assert!(validate_request("A@MISX", i64::MIN, i64::MAX).is_err());
+    }
+
     #[test]
     fn retry_after_and_path_validation() {
         assert_eq!(retry_time(Some("15"), 100), 115);

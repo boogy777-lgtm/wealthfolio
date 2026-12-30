@@ -38,6 +38,18 @@ describe("locale formatting", () => {
     expect(resolveFormattingLocale("en-US", "fr")).toBe("en-US");
   });
 
+  it("uses Russian date and monetary conventions independently of UI language", () => {
+    const locale = resolveFormattingLocale("RU", "en");
+    expect(locale).toBe("ru-RU");
+    const formatter = createFormatter(locale, "UTC");
+    expect(formatter.formatAmount(1234.56, "RUB")).toMatch(/^1\s234,56\s₽$/);
+    expect(formatter.parseNumber("1\u00a0234,56")).toBe(1234.56);
+    const calendar = dateFnsLocaleFor(locale);
+    expect(calendar.options?.weekStartsOn).toBe(1);
+    expect(format(new Date(2026, 6, 10), "d MMMM", { locale: calendar })).toBe("10 июля");
+    expect(resolveFormattingLocale("US", "ru")).toBe("en-US");
+  });
+
   it("preserves a language-only system locale", () => {
     const languages = vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en"]);
 

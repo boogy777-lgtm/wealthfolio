@@ -1,5 +1,9 @@
 use crate::profiles::ProfileAccess;
 use wealthfolio_core::finam::{Error, Status};
+use wealthfolio_storage_sqlite::candle_archive::{
+    finam::{ArchivePage, M5Day},
+    WriteStats,
+};
 
 // Only reviewed codes cross IPC; no broker text or credential diagnostics.
 fn public_error(error: Error) -> String {
@@ -156,6 +160,70 @@ pub async fn finam_demo_stream(profile: ProfileAccess) -> Result<serde_json::Val
         return Err(public_error(Error::Off));
     }
     profile.finam.demo_stream().map_err(public_error)
+}
+
+// Only this read-only command is exposed to add-ons. No lazy login or fetch.
+#[tauri::command]
+pub async fn finam_archive(
+    profile: ProfileAccess,
+    symbol: String,
+    day: String,
+) -> Result<ArchivePage, String> {
+    let range = archive_day(&profile, &symbol, &day)?;
+    let context = profile.context().map_err(|_| public_error(Error::Stale))?;
+    let result = tokio::task::spawn_blocking(move || range.read(&context.candle_archive))
+        .await
+        .map_err(|_| "internal_error")?
+        .map_err(|_| "internal_error")?;
+    profile.context().map_err(|_| public_error(Error::Stale))?;
+    Ok(result)
+}
+
+fn archive_day(profile: &ProfileAccess, symbol: &str, day: &str) -> Result<M5Day, String> {
+    M5Day::new(profile.finam.is_read_only_build(), symbol, day)
+        .ok_or_else(|| public_error(Error::Input))
+}
+
+// Interactive only. Keep the profile lease through commit. Disconnect and
+// permission edits can cancel network I/O; no transition lock spans the HTTP call.
+#[tauri::command]
+pub async fn finam_import_m5(
+    profile: ProfileAccess,
+    symbol: String,
+    day: String,
+) -> Result<WriteStats, String> {
+    let range = archive_day(&profile, &symbol, &day)?;
+    let context = profile.context().map_err(|_| public_error(Error::Stale))?;
+    let service = profile.finam.clone();
+    let now = chrono::Utc::now().timestamp();
+    if service.is_read_only_build() && (range.start > now || range.end <= now - 30 * 86400) {
+        return Err(public_error(Error::Input));
+    }
+    let reply = service
+        .read_candles(&symbol, range.start, range.end)
+        .await
+        .map_err(public_error)?;
+    let batch = range.batch(reply.candles, chrono::Utc::now().timestamp());
+    let _guard = profile.finam_transition.lock().await;
+    profile.context().map_err(|_| public_error(Error::Stale))?;
+    service
+        .check_candle_ticket(&reply.ticket)
+        .map_err(public_error)?;
+    let active = context.clone();
+    let ticket = reply.ticket;
+    let check = ticket.clone();
+    let result = context
+        .candle_archive
+        .write_batch(batch, move || {
+            active.is_active() && service.check_candle_ticket(&check).is_ok()
+        })
+        .await;
+    profile.context().map_err(|_| public_error(Error::Stale))?;
+    profile
+        .finam
+        .check_candle_ticket(&ticket)
+        .map_err(public_error)?;
+    result.map_err(|_| "internal_error".into())
 }
 
 // Preserve the user's priority when toggling the independent quote lane.

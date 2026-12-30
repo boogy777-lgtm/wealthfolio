@@ -5,6 +5,15 @@
     "limit": "Uncheck a page before selecting another one."
   },
   "finam": {
+    "connect": "Connect Finam",
+    "archive": "M5 candle archive",
+    "m5_symbol": "M5 symbol",
+    "archive_info": "Save one UTC day to this profile only if your data plan permits local storage. Prices and volume use provider units. The trading calendar has not been verified.",
+    "import_m5": "Download and save",
+    "read_m5": "Read archive",
+    "fetched": "Received",
+    "stored": "Stored",
+    "gaps": "Gaps",
     "error_revoked": "API key revoked.",
     "error_expired": "Session expired.",
     "error_rights": "Access denied for this function.",
@@ -25,7 +34,7 @@
     "retry_at": "Try again at {{time}}.",
     "live": "Finam · Read-only",
     "live_notice": "This connects to Finam. Use a read-only API key. Keys with trading permissions are rejected.",
-    "latest": "Latest quotes",
+    "latest": "Quotes and history",
     "symbol_error": "Enter an uppercase symbol with its venue, such as SBER@MISX.",
     "positions_notice": "Positions reported by Finam may include open orders."
   },
@@ -1546,7 +1555,8 @@
       "italy": "Italy",
       "austria": "Austria",
       "romania": "Romania",
-      "bulgaria": "Bulgaria"
+      "bulgaria": "Bulgaria",
+      "russia": "Russia"
     }
   },
   "currencyFormats": {
@@ -1836,6 +1846,7 @@
       "assets_updateDataSource": "Change asset data provider",
       "assets_updateQuoteMode": "Switch between market and manual prices",
       "quotes_update": "Update current prices",
+      "quotes_getCandles": "Read local intraday candles",
       "quotes_getHistory": "View price history",
       "performance_calculateHistory": "Calculate performance history",
       "performance_calculateSummary": "Calculate performance summary",

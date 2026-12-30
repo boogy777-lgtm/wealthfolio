@@ -86,7 +86,8 @@ mod rnd {
                 }
             }
         }
-        assert_eq!(allowed, ["quotes.getHistory"]);
+        allowed.sort();
+        assert_eq!(allowed, ["quotes.getCandles", "quotes.getHistory"]);
     }
 
     #[tokio::test]
@@ -121,7 +122,7 @@ mod rnd {
         let old = host
             .install_addon_zip(bytes("fixture.zip"), true, vec![])
             .await?;
-        assert_eq!(old.version, "0.1.0");
+        assert_eq!(old.version, "0.2.0");
         host.set_addon_storage_item(&old.id, "qa", "keep").await?;
         assert!(host
             .load_addon_for_runtime(&old.id)?

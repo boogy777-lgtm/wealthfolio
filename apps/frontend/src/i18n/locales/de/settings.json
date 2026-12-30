@@ -5,6 +5,15 @@
     "limit": "Erst eine Seite abwählen."
   },
   "finam": {
+    "connect": "Finam verbinden",
+    "archive": "M5-Kerzenarchiv",
+    "m5_symbol": "M5-Symbol",
+    "archive_info": "Speichern Sie einen UTC-Tag nur, wenn Ihr Tarif lokale Speicherung erlaubt. Preis und Volumen in Anbietereinheiten. Handelskalender ungeprüft.",
+    "import_m5": "Laden und speichern",
+    "read_m5": "Archiv öffnen",
+    "fetched": "Empfangen",
+    "stored": "Gespeichert",
+    "gaps": "Lücken",
     "error_revoked": "API-Schlüssel widerrufen.",
     "error_expired": "Sitzung abgelaufen.",
     "error_rights": "Keine Berechtigung für diese Funktion.",
@@ -1587,7 +1596,8 @@
       "italy": "Italien",
       "austria": "Österreich",
       "romania": "Rumänien",
-      "bulgaria": "Bulgarien"
+      "bulgaria": "Bulgarien",
+      "russia": "Russland"
     }
   },
   "currencyFormats": {
@@ -1836,6 +1846,7 @@
       "assets_updateDataSource": "Datenanbieter einer Anlage ändern",
       "assets_updateQuoteMode": "Zwischen Markt- und manuellen Kursen wechseln",
       "quotes_update": "Aktuelle Kurse aktualisieren",
+      "quotes_getCandles": "Lokale Intraday-Kerzen lesen",
       "quotes_getHistory": "Kursverlauf anzeigen",
       "performance_calculateHistory": "Historische Wertentwicklung berechnen",
       "performance_calculateSummary": "Zusammenfassung der Wertentwicklung berechnen",

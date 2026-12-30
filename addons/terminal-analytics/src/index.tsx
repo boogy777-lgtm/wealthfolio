@@ -4,6 +4,7 @@ import type { AddonEnableFunction } from '@wealthfolio/addon-sdk';
 import { Button } from '@wealthfolio/ui';
 import manifest from '../manifest.json';
 import { preferences } from './platform';
+import { Archive } from './archive';
 import { Daily } from './daily';
 import { variantStore } from './variants';
 import { Variants } from './ui/variants';
@@ -48,7 +49,9 @@ const enable: AddonEnableFunction = async ctx => {
       }, []);
       return <QueryClientProvider client={ctx.api.query.getClient() as QueryClient}>
         <CalculationBoundary home={() => go('')}>
-          {slug === 'daily'
+          {slug === 'm5'
+            ? <Archive store={variants} getCandles={(s, d) => ctx.api.quotes.getCandles!(s, d)} home={() => go('')} />
+            : slug === 'daily'
             ? <Daily getHistory={assetId => ctx.api.quotes.getHistory(assetId)} home={() => go('')} />
             : <><Screen {...current} save={prefs.save} slug={slug} go={go} />{slug === 'bt-01' && <Variants store={variants} />}</>}
         </CalculationBoundary>

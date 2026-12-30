@@ -5,6 +5,15 @@
     "limit": "Desmarca una página antes de elegir otra."
   },
   "finam": {
+    "connect": "Conectar Finam",
+    "archive": "Archivo de velas M5",
+    "m5_symbol": "Símbolo M5",
+    "archive_info": "Guarda un día UTC en este perfil solo si tu plan permite el almacenamiento local. Precios y volumen en unidades del proveedor. Calendario sin verificar.",
+    "import_m5": "Descargar y guardar",
+    "read_m5": "Abrir archivo",
+    "fetched": "Recibidas",
+    "stored": "Guardadas",
+    "gaps": "Huecos",
     "error_revoked": "Clave de API revocada.",
     "error_expired": "La sesión ha caducado.",
     "error_rights": "Sin permiso para esta función.",
@@ -1628,7 +1637,8 @@
       "italy": "Italia",
       "austria": "Austria",
       "romania": "Rumanía",
-      "bulgaria": "Bulgaria"
+      "bulgaria": "Bulgaria",
+      "russia": "Rusia"
     }
   },
   "currencyFormats": {
@@ -1888,6 +1898,7 @@
       "assets_updateDataSource": "Cambiar el proveedor de datos del activo",
       "assets_updateQuoteMode": "Cambiar entre precios de mercado y manuales",
       "quotes_update": "Actualizar los precios actuales",
+      "quotes_getCandles": "Leer velas intradía locales",
       "quotes_getHistory": "Ver el historial de precios",
       "performance_calculateHistory": "Calcular el historial de rendimiento",
       "performance_calculateSummary": "Calcular el resumen de rendimiento",

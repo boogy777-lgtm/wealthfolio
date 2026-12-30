@@ -5,6 +5,15 @@
     "limit": "請先取消選取一個頁面。"
   },
   "finam": {
+    "connect": "連接 Finam",
+    "archive": "M5 蠟燭圖封存",
+    "m5_symbol": "M5 代碼",
+    "archive_info": "僅在方案允許本機儲存時，將一個 UTC 日的資料儲存至此設定檔。價格與成交量使用供應商的單位。交易日曆尚未核實。",
+    "import_m5": "下載並儲存",
+    "read_m5": "開啟封存",
+    "fetched": "已接收",
+    "stored": "已儲存",
+    "gaps": "缺口",
     "error_revoked": "API 金鑰已撤銷。",
     "error_expired": "工作階段已過期。",
     "error_rights": "無權使用此功能。",
@@ -1587,7 +1596,8 @@
       "italy": "義大利",
       "austria": "奧地利",
       "romania": "羅馬尼亞",
-      "bulgaria": "保加利亞"
+      "bulgaria": "保加利亞",
+      "russia": "俄羅斯"
     }
   },
   "currencyFormats": {
@@ -1836,6 +1846,7 @@
       "assets_updateDataSource": "變更資產資料來源",
       "assets_updateQuoteMode": "在市場價格與手動價格之間切換",
       "quotes_update": "更新目前價格",
+      "quotes_getCandles": "讀取本機日內蠟燭圖資料",
       "quotes_getHistory": "查看歷史價格",
       "performance_calculateHistory": "計算歷史績效",
       "performance_calculateSummary": "計算績效摘要",

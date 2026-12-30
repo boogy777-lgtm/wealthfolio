@@ -178,6 +178,27 @@ impl Mock {
         }
         decode_details(id, now, &v)
     }
+    pub(crate) fn bars_m5(
+        &mut self,
+        symbol: &str,
+        from: i64,
+        to: i64,
+        now: i64,
+    ) -> Result<Vec<super::Candle>> {
+        self.counts.history += 1;
+        if self.fault == Fault::Rate {
+            return Err(Error::Rate(now + 30));
+        }
+        if symbol != SYMBOL {
+            return Err(Error::Input);
+        }
+        let mut v: Value =
+            serde_json::from_str(include_str!("fixtures/m5.json")).map_err(|_| Error::Contract)?;
+        let rows = v["bars"].as_array_mut().ok_or(Error::Contract)?;
+        rows.retain(|row| timestamp(row, "timestamp").is_ok_and(|at| at >= from && at < to));
+        let bytes = serde_json::to_vec(&v).map_err(|_| Error::Contract)?;
+        super::rest::parse_bars(&bytes, symbol, from, to)
+    }
     pub(crate) fn send(&mut self, op: Op, account: Option<&str>, now: i64) -> Result<Value> {
         let fault = self.fault;
         let payload = match op {

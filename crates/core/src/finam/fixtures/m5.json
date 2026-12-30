@@ -1,0 +1,95 @@
+{
+  "symbol": "ALFA@MISX",
+  "bars": [
+    {
+      "timestamp": "2026-12-28T10:00:00Z",
+      "open": {
+        "value": "100"
+      },
+      "high": {
+        "value": "101"
+      },
+      "low": {
+        "value": "99"
+      },
+      "close": {
+        "value": "100"
+      },
+      "volume": {
+        "value": "1000"
+      }
+    },
+    {
+      "timestamp": "2026-12-28T10:05:00Z",
+      "open": {
+        "value": "100"
+      },
+      "high": {
+        "value": "101"
+      },
+      "low": {
+        "value": "99"
+      },
+      "close": {
+        "value": "100"
+      },
+      "volume": {
+        "value": "1001"
+      }
+    },
+    {
+      "timestamp": "2026-12-28T10:10:00Z",
+      "open": {
+        "value": "100"
+      },
+      "high": {
+        "value": "101"
+      },
+      "low": {
+        "value": "99"
+      },
+      "close": {
+        "value": "100"
+      },
+      "volume": {
+        "value": "1002"
+      }
+    },
+    {
+      "timestamp": "2026-12-28T10:15:00Z",
+      "open": {
+        "value": "104"
+      },
+      "high": {
+        "value": "105"
+      },
+      "low": {
+        "value": "103"
+      },
+      "close": {
+        "value": "104"
+      },
+      "volume": {
+        "value": "1003"
+      }
+    },
+    {
+      "timestamp": "2026-12-28T10:20:00Z",
+      "open": {
+        "value": "101"
+      },
+      "high": {
+        "value": "102"
+      },
+      "low": {
+        "value": "100"
+      },
+      "close": {
+        "value": "101"
+      },
+      "volume": {
+        "value": "1004"
+      }
+    }
+  ]
+}

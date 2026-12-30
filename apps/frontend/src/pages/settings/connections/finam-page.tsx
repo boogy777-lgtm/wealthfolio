@@ -17,6 +17,7 @@ import type { FinamStatus } from "@/adapters/tauri/finam";
 import { useBalancePrivacy } from "@/hooks/use-balance-privacy";
 import { QueryKeys } from "@/lib/query-keys";
 import { BackendError } from "@/lib/backend-error";
+import { FinamArchive } from "./finam-archive";
 import { SettingsHeader } from "../settings-header";
 
 const ERROR_KEYS: Record<string, string> = {
@@ -246,7 +247,7 @@ export function FinamPage() {
                   void run(() => finam.connect(status.hasKey, key));
                 }}
               >
-                {t("common:connect")} Finam
+                {t("settings:finam.connect")}
               </Button>
             </div>
           )}
@@ -343,6 +344,31 @@ export function FinamPage() {
           )}
         </CardContent>
       </Card>
+      {status && (
+        <FinamArchive
+          key={status.readOnlyMode ? "live" : "demo"}
+          live={live}
+          canImport={
+            status.connected &&
+            status.quotesEnabled &&
+            status.delaySeconds != null &&
+            !pending &&
+            !waiting
+          }
+          importM5={async (symbol, day) => {
+            const id = ++request.sequence;
+            setPending("read");
+            setSample("");
+            try {
+              return await finam.importM5(symbol, day);
+            } finally {
+              // Renewal can revoke account access even on a successful download.
+              // Never revive an old visit or supersede a later disconnect.
+              if (id === request.sequence) await run(finam.status, "status");
+            }
+          }}
+        />
+      )}
       {status?.connected && status.accountEnabled && status.accounts.length > 0 && (
         <Card>
           <CardContent className="space-y-4 p-4">

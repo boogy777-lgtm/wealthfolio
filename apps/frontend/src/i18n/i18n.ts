@@ -8,11 +8,13 @@ import { DEFAULT_LOCALE, DEFAULT_NAMESPACE, NAMESPACES, SUPPORTED_LOCALE_CODES }
 export const LANGUAGE_STORAGE_KEY = "wealthfolio-language";
 
 function getCachedLanguage() {
+  // Match Settings::default before the active profile loads. Missing keys still fall back to en.
+  const initialLanguage = import.meta.env.TAURI_ENV_PLATFORM === "android" ? "ru" : DEFAULT_LOCALE;
   try {
     const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return SUPPORTED_LOCALE_CODES.find((supported) => supported === language) ?? DEFAULT_LOCALE;
+    return SUPPORTED_LOCALE_CODES.find((supported) => supported === language) ?? initialLanguage;
   } catch {
-    return DEFAULT_LOCALE;
+    return initialLanguage;
   }
 }
 

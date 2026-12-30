@@ -12,7 +12,7 @@ import tomllib
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-REVS = ("e20d9f790649f0e5068ab71e74aa722a671aa266", "9de018c185a27e31bad5def2b023323004baf166")
+REVS = (os.environ.get("WF_HOST_REF", "HEAD"), "9de018c185a27e31bad5def2b023323004baf166")
 
 
 def prepare(src, commit, dest, sqlite):
@@ -91,7 +91,7 @@ def run():
     cli.add_argument("zip", type=Path)
     cli.add_argument("fork", type=Path)
     cli.add_argument("upstream", type=Path, nargs="?", help="Optional second pinned host")
-    cli.add_argument("--previous-zip", type=Path, required=True, help="Original terminal-analytics 0.1.0 ZIP")
+    cli.add_argument("--previous-zip", type=Path, required=True, help="Original terminal-analytics 0.2.0 ZIP")
     cli.add_argument("--sqlite", action="store_true", help="Exercise file-backed Diesel settings")
     cli.add_argument("--runtime-dir", type=Path, help="Write normalized runtime payloads")
     args = cli.parse_args()

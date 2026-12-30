@@ -1,7 +1,7 @@
 //! Explicit, read-only REST commands, sharing the profile's FinamService.
 //! Never hold the state mutex over HTTP. Closing a watch sender drops pending I/O;
 //! the generation and selection checks also reject a response racing cancellation.
-use super::{rest, Error, FinamService, Result, Session, State, Status, DEMO_KEY};
+use super::{rest, CandleBatch, Error, FinamService, Result, Session, State, Status, DEMO_KEY};
 use std::sync::Arc;
 use tokio::sync::watch;
 use zeroize::Zeroizing;
@@ -69,6 +69,7 @@ impl State {
             accounts: access.account_ids.clone(),
             delay,
         });
+        self.generation = self.generation.wrapping_add(1);
         self.access = Some(Arc::new(access));
         self.connected = true;
         self.retry_at = None;
@@ -255,6 +256,64 @@ impl FinamService {
         let snapshot = result.map_err(|e| s.record_error(e))?;
         s.snapshot = Some(snapshot);
         self.status_locked(&s)
+    }
+
+    /// Read M5 bars over the UTC half-open interval. Data is not marked final.
+    pub async fn read_candles(&self, symbol: &str, from: i64, to: i64) -> Result<CandleBatch> {
+        rest::validate_request(symbol, from, to)?;
+        if !self.read_only {
+            let mut s = self.lock()?;
+            if s.retired || !s.connected || !s.flags[0] {
+                return Err(Error::Off);
+            }
+            self.ensure(&mut s)?;
+            if !s.flags[0] {
+                return Err(Error::Rights);
+            }
+            if let Some(at) = s.retry_at.filter(|at| *at > self.session_time()) {
+                return Err(Error::Rate(at));
+            }
+            let delay_seconds = s
+                .session
+                .as_ref()
+                .and_then(|x| x.delay)
+                .ok_or(Error::Rights)?;
+            let ticket = self.candle_ticket(&s);
+            let result = s.broker.bars_m5(symbol, from, to, self.session_time());
+            if let Err(Error::Rate(at)) = result {
+                s.retry_at = Some(at);
+            }
+            return Ok(CandleBatch {
+                candles: result?,
+                ticket,
+                delay_seconds,
+            });
+        }
+        let read = Read::Quote;
+        let mut stop = {
+            let mut s = self.lock()?;
+            s.allow(read)?;
+            s.cancellation()
+        };
+        let access = self.access_for(read, &mut stop).await?;
+        let (ticket, delay_seconds) = {
+            let mut s = self.lock()?;
+            self.verify_read(&mut s, read, &access, &stop)?;
+            (
+                self.candle_ticket(&s),
+                access.delay_seconds("MISX").ok_or(Error::Rights)?,
+            )
+        };
+        let result = cancellable(&mut stop, self.http()?.bars(&access, symbol, from, to)).await;
+        let mut s = self.lock()?;
+        self.verify_read(&mut s, read, &access, &stop)?;
+        self.check_quote(&s, (ticket.generation, ticket.version))?;
+        let candles = result.map_err(|e| s.record_error(e))?;
+        Ok(CandleBatch {
+            candles,
+            ticket,
+            delay_seconds,
+        })
     }
 
     pub async fn read_quote(&self, symbol: &str) -> Result<serde_json::Value> {

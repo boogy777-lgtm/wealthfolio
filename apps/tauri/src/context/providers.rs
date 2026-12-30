@@ -867,6 +867,10 @@ async fn build_context(
             activity_service,
             asset_service,
             goal_service,
+            candle_archive: wealthfolio_storage_sqlite::candle_archive::CandleArchive::new(
+                pool.clone(),
+                writer.clone(),
+            ),
             quote_service,
             limits_service,
             fx_service,

@@ -441,6 +441,40 @@ export interface QuotesAPI {
    * @returns Promise resolving to array of quotes
    */
   getHistory(assetId: string): Promise<Quote[]>;
+
+  /** Local profile archive only. One UTC date (YYYY-MM-DD), no provider call. */
+  getCandles?(symbol: string, day: string): Promise<CandlePage>;
+}
+
+/** Exact decimal strings preserve provider precision across the iframe boundary. */
+export interface CandlePage {
+  series: {
+    source: string;
+    instrument: string;
+    venue: string;
+    trading_mode: string;
+    price_kind: string;
+    adjustment: string;
+    interval: string;
+    calendar_version: string;
+  };
+  rows: {
+    revision: number;
+    candle: {
+      start: number;
+      end: number;
+      open: string;
+      high: string;
+      low: string;
+      close: string;
+      volume: string;
+      price_unit: string;
+      volume_unit: string;
+      available_at: number;
+      state: string;
+    };
+  }[];
+  gaps: { start: number; end: number; status: string }[];
 }
 
 interface PerformanceItemQuery {

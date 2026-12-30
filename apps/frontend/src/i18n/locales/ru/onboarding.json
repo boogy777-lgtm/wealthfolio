@@ -1,0 +1,84 @@
+{
+  "buttons": {
+    "continue": "Продолжить",
+    "subscribeConnect": "Оформить подписку и подключиться",
+    "getStarted": "Начать"
+  },
+  "steps": {
+    "chooseMode": {
+      "subtitle": "Два способа вести учёт портфеля.",
+      "holdings": {
+        "title": "Позиции",
+        "subtitle": "Учёт стоимости",
+        "badge": "Для простого учёта с минимумом действий.",
+        "features": {
+          "netWorth": "Чистые активы и структура портфеля",
+          "unrealizedPnl": "Стоимость и нереализованный результат",
+          "priceBased": "Доходность по ценам",
+          "fastSetup": "Быстрая и простая настройка"
+        },
+        "limit": "Нет расчёта TWR и IRR по операциям.",
+        "note": "Состав позиций нужно поддерживать в актуальном состоянии."
+      },
+      "transactions": {
+        "title": "Операции",
+        "subtitle": "Учёт доходности",
+        "badge": "Для подробного анализа доходности.",
+        "features": {
+          "totalReturn": "Общая доходность за период",
+          "attribution": "Вклад прибыли и денежных потоков",
+          "completeView": "Полный анализ доходности",
+          "brokerSync": "Удобно при синхронизации с брокером или импорте CSV"
+        },
+        "limit": "Нужно учитывать все операции.",
+        "note": "Синхронизация с брокером автоматизирует учёт."
+      },
+      "footnote": "Для разных счетов можно выбрать разные режимы.",
+      "learnMore": "Подробнее"
+    },
+    "preferences": {
+      "subtitle": "Укажите основные настройки",
+      "currencyLabel": "Валюта",
+      "timezoneLabel": "Часовой пояс",
+      "other": "Другое",
+      "selectCurrency": "Выберите валюту",
+      "selectTimezone": "Выберите часовой пояс",
+      "searchCurrenciesPlaceholder": "Поиск валюты…",
+      "searchTimezonesPlaceholder": "Поиск часового пояса…",
+      "noCurrenciesFound": "Валюты не найдены",
+      "noTimezonesFound": "Часовые пояса не найдены",
+      "currencyRequired": "Выберите базовую валюту.",
+      "timezoneRequired": "Выберите часовой пояс.",
+      "languageLabel": "Язык",
+      "formattingRegionLabel": "Регион и форматы",
+      "searchRegionsPlaceholder": "Поиск региона…",
+      "noRegionsFound": "Регионы не найдены",
+      "searchLanguagesPlaceholder": "Поиск языка…",
+      "noLanguagesFound": "Языки не найдены"
+    }
+  },
+  "appearance": {
+    "subtitle": "Настройте приложение",
+    "changeLater": "Вы сможете изменить эти параметры в настройках в любое время."
+  },
+  "connect": {
+    "optional": "Необязательно",
+    "title": "Wealthfolio Connect",
+    "subtitle": "Синхронизируйте данные брокеров автоматически и сохраняйте конфиденциальность.",
+    "learnMore": "Подробнее о Connect",
+    "features": {
+      "brokerageSync": {
+        "title": "Синхронизация с брокером",
+        "description": "Автоматическая загрузка счетов и операций в локальную базу данных."
+      },
+      "deviceSync": {
+        "title": "Синхронизация устройств",
+        "description": "Синхронизируйте базу данных между устройствами со сквозным шифрованием."
+      },
+      "householdView": {
+        "title": "Семейный обзор",
+        "description": "Откройте близким доступ к выбранным счетам для совместного просмотра сводки."
+      }
+    }
+  }
+}

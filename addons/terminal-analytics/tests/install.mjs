@@ -13,8 +13,8 @@ const { chromium } = createRequire(join(repo, 'package.json'))('@playwright/test
 const load = name => JSON.parse(readFileSync(name,'utf8'));
 const version = load(join(repo,'package.json')).version;
 const profile = mkdtempSync(join(tmpdir(),'analytics-install-'));
-const zip = readFileSync('dist/terminal-analytics-0.2.0.zip');
-const previous = readFileSync(process.env.PREVIOUS_ZIP || '../../../inputs/Terminal/terminal-analytics-0.1.0.zip');
+const zip = readFileSync('dist/terminal-analytics-0.3.0.zip');
+const previous = readFileSync(process.env.PREVIOUS_ZIP || '../../../inputs/Terminal/terminal-analytics-0.2.0.zip');
 const entry = await bundleHost(repo,'tests/install-entry.tsx');
 const dir = join(repo,'apps/frontend/public/__generated__');
 const origin = 'http://127.0.0.1:4174';
@@ -92,8 +92,8 @@ async function install(tag){
   const consent=await dialog.innerText();
   assert(consent.includes('Аналитика') && consent.includes(tag),consent);
   assert(consent.includes('View price history') && !consent.includes('Network access'),consent);
-  if(tag==='0.2.0') {report.consent=consent; await snap('permissions')}
-  assert.equal(log.filter(c=>c==='install_addon_zip').length,tag==='0.2.0'?1:0);
+  if(tag==='0.3.0') {report.consent=consent; await snap('permissions')}
+  assert.equal(log.filter(c=>c==='install_addon_zip').length,tag==='0.3.0'?1:0);
   await button('Approve & install').click();
   await dialog.waitFor({state:'hidden'});
   await pin.waitFor({state:'visible'});
@@ -105,7 +105,7 @@ async function install(tag){
 }
 try {
   assert.equal(native('list_installed_addons').length,0);
-  await install('0.1.0');
+  await install('0.2.0');
   await button('Unpin Аналитика from navigation').click();
   await pin.waitFor({state:'hidden'});
   await button('Pin Аналитика to navigation').click();
@@ -119,9 +119,9 @@ try {
   assert(saved && saved.includes('up'),String(saved));
   report.steps.push('persist filter via SQLite');
   selected = zip;
-  await install('0.2.0');
+  await install('0.3.0');
   await snap('installed');
-  assert.equal(await page.getByText("v0.2.0",{exact:true}).count(),1);
+  assert.equal(await page.getByText("v0.3.0",{exact:true}).count(),1);
   assert.equal(read(),saved);
   await pin.click();
   await target('open-events').click();
