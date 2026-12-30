@@ -219,6 +219,7 @@ pub struct DatabaseRuntime {
     pub finam: Arc<wealthfolio_core::finam::FinamService>,
     pub finam_registry: wealthfolio_core::finam::provider::DemoRegistry,
     pub finam_transition: tokio::sync::Mutex<()>,
+    pub m5: crate::commands::finam_m5::host::Controller,
     db_path: String,
     suspended: AtomicBool,
     startup_error: Mutex<Option<String>>,
@@ -278,6 +279,7 @@ impl DatabaseRuntime {
             finam,
             finam_registry,
             finam_transition: tokio::sync::Mutex::new(()),
+            m5: Default::default(),
             startup_error: Mutex::new(None),
             backup_imports: db::imports::PendingImports::default(),
             backup_export_slot: Arc::new(tokio::sync::Semaphore::new(1)),
@@ -309,6 +311,7 @@ impl DatabaseRuntime {
     }
 
     pub fn suspend(&self) {
+        self.m5.invalidate(Some(true));
         self.finam.retire();
         self.backup_scheduler.wake();
         self.suspended.store(true, Ordering::SeqCst);
@@ -323,6 +326,7 @@ impl DatabaseRuntime {
         &self,
         handle: &AppHandle<R>,
     ) -> std::result::Result<(), String> {
+        self.m5.invalidate(Some(true));
         self.finam.retire();
         self.backup_scheduler.wake();
         self.suspended.store(true, Ordering::SeqCst);
@@ -855,6 +859,7 @@ impl DatabaseRuntime {
         // The same profile runtime can survive replacement of its entire database.
         // Cancel reads before teardown and invalidate the old account selection.
         if replaces_database {
+            self.m5.invalidate(None);
             self.finam.invalidate();
         }
         let outcome = match self.teardown(handle).await {

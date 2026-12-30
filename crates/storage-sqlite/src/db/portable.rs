@@ -212,6 +212,8 @@ fn validate_foreign_keys(conn: &Connection) -> anyhow::Result<()> {
 
 /// A restore starts a new device-sync baseline. User data, configuration, broker
 /// associations and MCP grants belong to the backup and remain unchanged.
+/// Recovery approval, pending work and the derived M5 result belong to the
+/// installation. Reset once on the staged copy, even if instance_id survives.
 fn reset_restored_sync_state(conn: &Connection) -> anyhow::Result<()> {
     for table in [
         "sync_cursor",
@@ -229,7 +231,7 @@ fn reset_restored_sync_state(conn: &Connection) -> anyhow::Result<()> {
         "DELETE FROM app_settings WHERE setting_key IN (
             'device_sync.paused',
             'device_sync.last_successful_check_at'
-         );
+         ) OR setting_key GLOB 'local.swarm005.*';
          INSERT INTO sync_cursor(id, cursor, updated_at)
             VALUES (1, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
          INSERT INTO sync_engine_state(id, lock_version) VALUES (1, 0);
@@ -820,7 +822,11 @@ mod tests {
                 ('spending.excluded_category_ids','["excluded"]'),
                 ('ai_provider_settings','{"providers":{"test":{"toolsAllowlist":[]}}}'),
                 ('insights_overview_layout','{"custom":true}'),
-                ('future.preference','keep');
+                ('future.preference','keep'),
+                ('local.swarm005.consent','granted'),
+                ('local.swarm005.snapshot','stale'),
+                ('local.swarm005.conflict','pending'),
+                ('local.swarm005.retry_after','100');
             UPDATE sync_cursor SET cursor=123;
             UPDATE sync_engine_state SET lock_version=12, last_error='old error';
             INSERT INTO sync_outbox(event_id,entity,entity_id,op,client_timestamp,payload,payload_key_version,created_at)
@@ -875,6 +881,14 @@ mod tests {
         let settings: Vec<(String, String)> = original.prepare("SELECT setting_key,setting_value FROM app_settings WHERE setting_key NOT IN ('instance_id','restore_reconnect_required')")
             .unwrap().query_map([], |r| Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<rusqlite::Result<_>>().unwrap();
         for (key, value) in settings {
+            if key.starts_with("local.swarm005.") {
+                assert!(!restored
+                    .prepare("SELECT 1 FROM app_settings WHERE setting_key=?1")
+                    .unwrap()
+                    .exists([&key])
+                    .unwrap());
+                continue;
+            }
             assert_eq!(
                 restored
                     .query_row(

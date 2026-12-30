@@ -282,7 +282,11 @@ pub(super) fn validate_request(symbol: &str, from: i64, to: i64) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn parse_bars(bytes: &[u8], symbol: &str, from: i64, to: i64) -> Result<Vec<Candle>> {
+/// Validate a single, bounded M5 REST response. No authorization or I/O.
+pub fn parse_bars(bytes: &[u8], symbol: &str, from: i64, to: i64) -> Result<Vec<Candle>> {
+    if bytes.len() > MAX_BODY || from >= to {
+        return Err(Error::Contract);
+    }
     let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| Error::Contract)?;
     if text(&v, "symbol")? != symbol {
         return Err(Error::Contract);

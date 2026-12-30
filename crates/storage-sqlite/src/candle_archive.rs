@@ -3,6 +3,7 @@
 //! Times are UTC epoch seconds and ranges are half-open. The caller supplies
 //! session-calendar coverage and is responsible for permission checks.
 pub mod finam;
+pub mod recovery;
 
 use crate::db::{get_connection, DbPool, WriteHandle};
 use crate::errors::DieselErrorExt;
@@ -291,45 +292,113 @@ impl CandleArchive {
         end: i64,
         as_of: Option<i64>,
     ) -> Result<Vec<StoredCandle>> {
-        validate_range(start, end)?;
-        let key = series_key(series)?;
-        let mut conn = get_connection(&self.pool)?;
-        let rows = diesel::sql_query("SELECT r.revision,r.payload FROM candle_archive_revisions r WHERE r.series_key=? AND r.start_utc>=? AND r.start_utc<? AND r.available_at<=? AND r.revision=(SELECT MAX(v.revision) FROM candle_archive_revisions v WHERE v.series_key=r.series_key AND v.start_utc=r.start_utc AND v.available_at<=?) ORDER BY r.start_utc")
-            .bind::<Text,_>(key).bind::<BigInt,_>(start).bind::<BigInt,_>(end)
-            .bind::<BigInt,_>(as_of.unwrap_or(i64::MAX)).bind::<BigInt,_>(as_of.unwrap_or(i64::MAX))
-            .load::<RevisionRow>(&mut conn).map_err(DieselErrorExt::into_core_error)?;
-        rows.into_iter().map(decode).collect()
+        read_on(
+            &mut *get_connection(&self.pool)?,
+            &series_key(series)?,
+            start,
+            end,
+            as_of,
+        )
     }
 
-    /// Returns normalized coverage segments intersecting [start,end). The caller
-    /// supplies the calendar and statuses; later reports replace overlapping spans.
+    /// Returns normalized coverage segments intersecting [start,end).
     pub fn coverage(&self, series: &SeriesKey, start: i64, end: i64) -> Result<Vec<Coverage>> {
-        validate_range(start, end)?;
-        let mut conn = get_connection(&self.pool)?;
-        let rows = diesel::sql_query("SELECT start_utc,end_utc,status FROM candle_archive_coverage WHERE series_key=? AND start_utc<? AND end_utc>? ORDER BY start_utc,end_utc")
-            .bind::<Text,_>(series_key(series)?).bind::<BigInt,_>(end).bind::<BigInt,_>(start)
-            .load::<CoverageRow>(&mut conn).map_err(DieselErrorExt::into_core_error)?;
-        Ok(rows
-            .into_iter()
-            .map(|r| Coverage {
-                start: r.start_utc,
-                end: r.end_utc,
-                status: r.status,
-            })
-            .collect())
+        coverage_on(
+            &mut *get_connection(&self.pool)?,
+            &series_key(series)?,
+            start,
+            end,
+        )
     }
 
     pub fn checkpoint(&self, series: &SeriesKey) -> Result<Option<i64>> {
-        let mut conn = get_connection(&self.pool)?;
-        Ok(
-            diesel::sql_query("SELECT position FROM candle_archive_checkpoint WHERE series_key=?")
-                .bind::<Text, _>(series_key(series)?)
-                .get_result::<CheckpointRow>(&mut conn)
-                .optional()
-                .map_err(DieselErrorExt::into_core_error)?
-                .map(|row| row.position),
-        )
+        checkpoint_on(&mut *get_connection(&self.pool)?, &series_key(series)?)
     }
+
+    pub fn view(
+        &self,
+        series: &SeriesKey,
+        start: i64,
+        end: i64,
+        as_of: Option<i64>,
+    ) -> Result<ArchiveView> {
+        ArchiveView::load(&mut *get_connection(&self.pool)?, series, start, end, as_of)
+    }
+}
+
+/// A single SQLite snapshot. Only candle revisions are time-versioned.
+/// Coverage and checkpoint describe the current scan, never proof of past completeness.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ArchiveView {
+    pub rows: Vec<StoredCandle>,
+    pub coverage: Vec<Coverage>,
+    pub checkpoint: Option<i64>,
+}
+
+impl ArchiveView {
+    /// Also usable in an existing writer transaction to recheck the inputs before publication.
+    pub fn load(
+        conn: &mut SqliteConnection,
+        series: &SeriesKey,
+        start: i64,
+        end: i64,
+        as_of: Option<i64>,
+    ) -> Result<Self> {
+        let key = series_key(series)?;
+        conn.transaction::<_, crate::StorageError, _>(|conn| {
+            Ok(Self {
+                rows: read_on(conn, &key, start, end, as_of)?,
+                coverage: coverage_on(conn, &key, start, end)?,
+                checkpoint: checkpoint_on(conn, &key)?,
+            })
+        })
+        .map_err(Into::into)
+    }
+}
+fn read_on(
+    conn: &mut SqliteConnection,
+    key: &str,
+    start: i64,
+    end: i64,
+    as_of: Option<i64>,
+) -> Result<Vec<StoredCandle>> {
+    validate_range(start, end)?;
+    let rows = diesel::sql_query("SELECT r.revision,r.payload FROM candle_archive_revisions r WHERE r.series_key=? AND r.start_utc>=? AND r.start_utc<? AND r.available_at<=? AND r.revision=(SELECT MAX(v.revision) FROM candle_archive_revisions v WHERE v.series_key=r.series_key AND v.start_utc=r.start_utc AND v.available_at<=?) ORDER BY r.start_utc")
+            .bind::<Text,_>(key).bind::<BigInt,_>(start).bind::<BigInt,_>(end)
+            .bind::<BigInt,_>(as_of.unwrap_or(i64::MAX)).bind::<BigInt,_>(as_of.unwrap_or(i64::MAX))
+            .load::<RevisionRow>(conn).map_err(DieselErrorExt::into_core_error)?;
+    rows.into_iter().map(decode).collect()
+}
+
+fn coverage_on(
+    conn: &mut SqliteConnection,
+    key: &str,
+    start: i64,
+    end: i64,
+) -> Result<Vec<Coverage>> {
+    validate_range(start, end)?;
+    let rows = diesel::sql_query("SELECT start_utc,end_utc,status FROM candle_archive_coverage WHERE series_key=? AND start_utc<? AND end_utc>? ORDER BY start_utc,end_utc")
+            .bind::<Text,_>(key).bind::<BigInt,_>(end).bind::<BigInt,_>(start)
+            .load::<CoverageRow>(conn).map_err(DieselErrorExt::into_core_error)?;
+    Ok(rows
+        .into_iter()
+        .map(|r| Coverage {
+            start: r.start_utc,
+            end: r.end_utc,
+            status: r.status,
+        })
+        .collect())
+}
+
+fn checkpoint_on(conn: &mut SqliteConnection, key: &str) -> Result<Option<i64>> {
+    Ok(
+        diesel::sql_query("SELECT position FROM candle_archive_checkpoint WHERE series_key=?")
+            .bind::<Text, _>(key)
+            .get_result::<CheckpointRow>(conn)
+            .optional()
+            .map_err(DieselErrorExt::into_core_error)?
+            .map(|row| row.position),
+    )
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 import { ActivitySplitReviewProvider } from "@/features/spending/components/activity-split-review-provider";
 import { ProfileShell } from "@/features/profiles/profile-shell";
 import { NativeDatabaseGate } from "@/features/database-recovery/native-database-gate";
+import { M5Provider } from "@/features/finam/m5-provider";
 import { isWeb } from "@/adapters";
 import { AddonCallbackPage, isAddonCallbackPage } from "@/addons/addon-callback-page";
 import { AddonExternalUrlConfirmDialog } from "@/addons/addon-external-url-confirm-dialog";
@@ -70,7 +71,9 @@ function App() {
               <EventDialogProvider>
                 <SuggestedPayeeRulesProvider>
                   <EntityImageRegistrySync />
-                  <AppRoutes />
+                  <M5Provider>
+                    <AppRoutes />
+                  </M5Provider>
                 </SuggestedPayeeRulesProvider>
               </EventDialogProvider>
             </ActivitySplitReviewProvider>

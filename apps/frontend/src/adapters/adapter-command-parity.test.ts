@@ -20,7 +20,7 @@ const frontendSrcDir = path.resolve(currentDir, "..");
 const repoRoot = path.resolve(currentDir, "../../../..");
 
 const INVOKE_COMMAND_RE = /invoke(?:<[^>]+>)?\(\s*['"`]([a-zA-Z0-9_]+)['"`]/g;
-const TAURI_REGISTERED_COMMAND_RE = /commands::[a-z_]+::([a-zA-Z0-9_]+)/g;
+const TAURI_REGISTERED_COMMAND_RE = /commands::[a-z_][a-z0-9_]*::([a-zA-Z0-9_]+)/g;
 const RUNTIME_EXPORT_RE =
   /^export\s+(?:const|async\s+function|function|class|enum)\s+([a-zA-Z_$][\w$]*)/gm;
 const NAMED_REEXPORT_RE = /export\s*\{([^{}]*)\}\s*from\s*["']([^"']+)["']/g;

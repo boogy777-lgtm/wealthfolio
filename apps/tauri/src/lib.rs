@@ -314,6 +314,10 @@ pub fn run() {
             profiles::update_profile,
             profiles::set_profile_password,
             profiles::recover_profile_password,
+            commands::finam_m5::finam_m5_status,
+            commands::finam_m5::finam_m5_configure,
+            commands::finam_m5::finam_m5_refresh,
+            commands::finam_m5::finam_m5_stop,
             commands::finam::finam_status,
             commands::finam::finam_connect,
             commands::finam::finam_set_permissions,
@@ -837,6 +841,7 @@ pub fn run() {
                     if let Some(profiles) = _handle.try_state::<profiles::NativeProfiles>() {
                         if let Ok(Some(runtime)) = profiles.active() {
                             runtime.backup_scheduler.set_paused(suspended);
+                            runtime.m5.invalidate(Some(suspended));
                         }
                     }
                 }

@@ -39,3 +39,19 @@ it("keeps local M5 reads separate from network imports", async () => {
     ["finam_import_m5", { symbol: "SBER@MISX", day: "2026-12-28" }],
   ]);
 });
+
+it("keeps M5 consent separate from a one-off refresh and sends no snapshot fields", async () => {
+  const status = { symbol: "BETA@MISX", days: 7, enabled: false, running: true } as const;
+  await finam.m5Status();
+  await finam.m5Configure(status);
+  await finam.m5Refresh(false);
+  await finam.m5Refresh(true);
+  await finam.m5Stop();
+  expect(vi.mocked(invoke).mock.calls).toEqual([
+    ["finam_m5_status"],
+    ["finam_m5_configure", { symbol: "BETA@MISX", days: 7, enabled: false }],
+    ["finam_m5_refresh", { automatic: false }],
+    ["finam_m5_refresh", { automatic: true }],
+    ["finam_m5_stop"],
+  ]);
+});

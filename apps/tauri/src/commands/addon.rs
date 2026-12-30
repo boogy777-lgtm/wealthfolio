@@ -1,7 +1,8 @@
 use crate::profiles::ProfileAccess;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use std::sync::Arc;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
+use wealthfolio_storage_sqlite::candle_archive::recovery::profile::{ADDON, CONFIG};
 
 // Import addon modules
 use crate::context::ServiceContext;
@@ -33,6 +34,21 @@ fn decode_zip_data(zip_data_b64: String) -> Result<Vec<u8>, String> {
         .map_err(|error| format!("Invalid add-on zip data: {error}"))
 }
 
+// Serialize a replacement with configuration and revoke before mutating
+// the installed directory. A crash or failed update must fail closed.
+async fn before_replacement<'a>(
+    state: &'a ProfileAccess,
+    app: &AppHandle,
+    is_analytics: bool,
+) -> Result<Option<tokio::sync::MutexGuard<'a, ()>>, String> {
+    if !is_analytics || state.finam.is_read_only_build() {
+        return Ok(None);
+    }
+    let guard = state.finam_transition.lock().await;
+    super::finam_m5::revoke(state, app).await?;
+    Ok(Some(guard))
+}
+
 #[tauri::command]
 pub async fn install_addon_zip(
     app_handle: AppHandle,
@@ -43,14 +59,27 @@ pub async fn install_addon_zip(
 ) -> Result<AddonManifest, String> {
     let context = state.context()?;
     let zip_data = decode_zip_data(zip_data_b64)?;
-    addon_service(&app_handle, &context)?
+    // Only demo builds can hold M5 approval. Use the existing ZIP validator
+    // instead of accepting an untrusted ID from the caller.
+    let analytics = !state.finam.is_read_only_build()
+        && addons::extract_addon_zip_internal(zip_data.clone())
+            .map_err(addon_error)?
+            .metadata
+            .id
+            == ADDON;
+    let _guard = before_replacement(&state, &app_handle, analytics).await?;
+    let result = addon_service(&app_handle, &context)?
         .install_addon_zip(
             zip_data,
             enable_after_install.unwrap_or(true),
             approved_network_hosts.unwrap_or_default(),
         )
         .await
-        .map_err(addon_error)
+        .map_err(addon_error)?;
+    if result.id == ADDON {
+        super::finam_m5::changed(&app_handle);
+    }
+    Ok(result)
 }
 
 #[tauri::command]
@@ -69,10 +98,23 @@ pub async fn toggle_addon(
     enabled: bool,
     state: ProfileAccess,
 ) -> Result<(), String> {
+    let _guard = if addon_id == ADDON {
+        Some(state.finam_transition.lock().await)
+    } else {
+        None
+    };
     let context = state.context()?;
+    if !enabled && addon_id == ADDON {
+        super::finam_m5::revoke(&state, &app_handle).await?;
+    }
     addon_service(&app_handle, &context)?
         .toggle_addon(&addon_id, enabled)
-        .map_err(addon_error)
+        .map_err(addon_error)?;
+    if addon_id == ADDON {
+        state.m5.invalidate(None);
+        super::finam_m5::changed(&app_handle);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -81,10 +123,23 @@ pub async fn uninstall_addon(
     addon_id: String,
     state: ProfileAccess,
 ) -> Result<(), String> {
+    let _guard = if addon_id == ADDON {
+        Some(state.finam_transition.lock().await)
+    } else {
+        None
+    };
     let context = state.context()?;
+    if addon_id == ADDON {
+        super::finam_m5::revoke(&state, &app_handle).await?;
+    }
     addon_service(&app_handle, &context)?
         .uninstall_addon(&addon_id)
-        .await
+        .await?;
+    if addon_id == ADDON {
+        state.m5.invalidate(None);
+        super::finam_m5::changed(&app_handle);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -227,10 +282,15 @@ pub async fn update_addon_from_store_by_id(
     state: ProfileAccess,
 ) -> Result<AddonManifest, String> {
     let context = state.context()?;
-    addon_service(&app_handle, &context)?
+    let _guard = before_replacement(&state, &app_handle, addon_id == ADDON).await?;
+    let result = addon_service(&app_handle, &context)?
         .update_addon_from_store(&addon_id)
         .await
-        .map_err(addon_error)
+        .map_err(addon_error)?;
+    if result.id == ADDON {
+        super::finam_m5::changed(&app_handle);
+    }
+    Ok(result)
 }
 
 /// Fetch available addons from the store
@@ -265,14 +325,19 @@ pub async fn install_addon_from_staging(
     state: ProfileAccess,
 ) -> Result<AddonManifest, String> {
     let context = state.context()?;
-    addon_service(&app_handle, &context)?
+    let _guard = before_replacement(&state, &app_handle, addon_id == ADDON).await?;
+    let result = addon_service(&app_handle, &context)?
         .install_addon_from_staging(
             &addon_id,
             enable_after_install.unwrap_or(true),
             approved_network_hosts.unwrap_or_default(),
         )
         .await
-        .map_err(addon_error)
+        .map_err(addon_error)?;
+    if result.id == ADDON {
+        super::finam_m5::changed(&app_handle);
+    }
+    Ok(result)
 }
 
 #[tauri::command]
@@ -337,7 +402,12 @@ pub async fn set_addon_storage_item(
     let context = state.context()?;
     addon_service(&app_handle, &context)?
         .set_addon_storage_item(&addon_id, &key, &value)
-        .await
+        .await?;
+    if addon_id == ADDON && key == CONFIG {
+        state.m5.invalidate(None);
+        let _ = app_handle.emit("finam-m5-inputs", ());
+    }
+    Ok(())
 }
 
 /// Delete a value from the addon's persistent key-value storage
@@ -351,7 +421,12 @@ pub async fn delete_addon_storage_item(
     let context = state.context()?;
     addon_service(&app_handle, &context)?
         .delete_addon_storage_item(&addon_id, &key)
-        .await
+        .await?;
+    if addon_id == ADDON && key == CONFIG {
+        state.m5.invalidate(None);
+        let _ = app_handle.emit("finam-m5-inputs", ());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

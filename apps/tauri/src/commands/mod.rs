@@ -19,6 +19,7 @@ pub mod device_sync;
 pub mod entity_image;
 pub mod error;
 pub mod finam;
+pub mod finam_m5;
 pub mod fire;
 pub mod goal;
 pub mod health;
