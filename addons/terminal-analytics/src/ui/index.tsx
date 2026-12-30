@@ -73,6 +73,9 @@ function Catalog(props: ScreenProps) {
               <Bell />События · 2<ChevronRight className="forward" />
             </Button>
           </Card>
+          <Button className="action" data-testid="open-m5" onClick={() => go("m5")}>
+            <Coins />Архив M5 · EMA и SMA<ChevronRight className="forward" />
+          </Button>
           <Button className="action" variant="outline" data-testid="open-daily" onClick={() => go("daily")}>
             <Coins />Дневные цены Wealthfolio<ChevronRight className="forward" />
           </Button>

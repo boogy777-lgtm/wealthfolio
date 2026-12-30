@@ -5,6 +5,14 @@
     "limit": "请先取消选中一个页面。"
   },
   "finam": {
+    "archive": "M5 蜡烛图存档",
+    "m5_symbol": "M5 代码",
+    "archive_info": "仅在套餐允许本地存储时，将一个 UTC 日的数据保存到此配置文件。价格和成交量使用提供商的单位。交易日历尚未核实。",
+    "import_m5": "下载并保存",
+    "read_m5": "打开存档",
+    "fetched": "已接收",
+    "stored": "已存储",
+    "gaps": "缺口",
     "error_revoked": "API 密钥已撤销。",
     "error_expired": "会话已过期。",
     "error_rights": "无权使用此功能。",
@@ -1569,7 +1577,8 @@
       "italy": "意大利",
       "austria": "奥地利",
       "romania": "罗马尼亚",
-      "bulgaria": "保加利亚"
+      "bulgaria": "保加利亚",
+      "russia": "俄罗斯"
     }
   },
   "currencyFormats": {

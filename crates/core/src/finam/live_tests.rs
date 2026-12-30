@@ -29,6 +29,7 @@ struct Fake {
     paths: Mutex<Vec<String>>,
     block_account: bool,
     block_login: bool,
+    block_bars: bool,
     rate: bool,
     trading: bool,
 }
@@ -65,6 +66,13 @@ impl rest::Transport for Fake {
             (Method::GET, "/v1/accounts/one") => {
                 assert!(bearer.is_some());
                 json!({"account_id":"one","cash":[],"positions":[]})
+            }
+            (Method::GET, path) if path.starts_with("/v1/instruments/PAPER%40MISX/bars?") => {
+                assert!(bearer.is_some());
+                if self.block_bars {
+                    std::future::pending::<()>().await;
+                }
+                json!({"symbol":"PAPER@MISX","bars":[{"timestamp":"2020-01-01T00:00:00Z","open":{"value":"10"},"high":{"value":"11"},"low":{"value":"9"},"close":{"value":"10.5"},"volume":{"value":"0"}}]})
             }
             (Method::GET, "/v1/instruments/PAPER%40MISX/quotes/latest") => {
                 assert!(bearer.is_some());
@@ -227,4 +235,48 @@ async fn forbidden_sessions_and_throttled_reads_never_retry() {
     }
     assert!(svc.status().unwrap().retry_at.is_some());
     assert_eq!(mock.count("/v1/instruments/"), 1);
+}
+
+#[tokio::test]
+async fn candles_cancel_and_reject_old_tickets_after_disable_enable() {
+    let (svc, mock) = service(Fake::default());
+    connect(&svc).await;
+    let from = 1_577_836_800;
+    let batch = svc
+        .read_candles("PAPER@MISX", from, from + 300)
+        .await
+        .unwrap();
+    assert_eq!(batch.candles.len(), 1);
+    assert_eq!(batch.delay_seconds, 900);
+    svc.check_candle_ticket(&batch.ticket).unwrap();
+    svc.set_quotes(false).unwrap();
+    assert!(matches!(
+        svc.read_candles("PAPER@MISX", from, from + 300).await,
+        Err(Error::Off)
+    ));
+    assert_eq!(mock.count("/v1/instruments/"), 1);
+    svc.set_quotes(true).unwrap();
+    assert!(matches!(
+        svc.check_candle_ticket(&batch.ticket),
+        Err(Error::Stale)
+    ));
+    let (other, _) = service(Fake::default());
+    connect(&other).await;
+    assert!(matches!(
+        other.check_candle_ticket(&batch.ticket),
+        Err(Error::Stale)
+    ));
+
+    let (svc, mock) = service(Fake {
+        block_bars: true,
+        ..Fake::default()
+    });
+    connect(&svc).await;
+    let read = svc.read_candles("PAPER@MISX", from, from + 300);
+    tokio::pin!(read);
+    tokio::select! { biased; _ = &mut read => panic!("unexpected completion"), _ = tokio::task::yield_now()=>{} }
+    assert_eq!(mock.count("/v1/instruments/"), 1);
+    svc.set_quotes(false).unwrap();
+    svc.set_quotes(true).unwrap();
+    assert!(matches!(read.await, Err(Error::Stale)));
 }

@@ -92,6 +92,7 @@ import {
 } from "@/adapters";
 import {
   fetchDividends,
+  finam,
   getAssetProfile,
   getMarketDataProviders,
   getQuoteHistory,
@@ -588,6 +589,7 @@ export function createAddonHostAPI(
       updateQuote,
       syncMarketData,
       getQuoteHistory,
+      ...(finam ? { getCandles: finam.archive } : {}),
       getMarketDataProviders,
 
       updatePortfolio,

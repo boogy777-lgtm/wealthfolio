@@ -12,10 +12,10 @@ use std::sync::Arc;
 
 const SUPPORTED_FORMATTING_REGIONS: &[&str] = &[
     "system", "CA", "US", "GB", "IN", "FR", "DE", "AT", "CH", "ES", "MX", "BR", "PT", "CN", "TW",
-    "JP", "KR", "IT", "RO", "BG",
+    "JP", "KR", "IT", "RO", "BG", "RU",
 ];
 const SUPPORTED_UI_LANGUAGES: &[&str] = &[
-    "en", "fr", "de", "es", "pt", "zh", "zh-Hant", "ja", "ko", "it", "ar",
+    "en", "fr", "de", "es", "pt", "zh", "zh-Hant", "ja", "ko", "it", "ar", "ru",
 ];
 
 /// Traditional Chinese is written in Taiwan, Hong Kong and Macau. Match the
@@ -497,6 +497,16 @@ mod tests {
         assert_eq!(normalize_ui_language("ja-JP"), "ja");
         assert_eq!(normalize_ui_language("ko_KR"), "ko");
         assert_eq!(normalize_ui_language("ar-SA"), "ar");
+    }
+
+    #[test]
+    fn accepts_russian_language_and_region_independently() {
+        assert_eq!(normalize_ui_language("ru-RU"), "ru");
+        assert_eq!(validate_ui_language("ru").unwrap(), "ru");
+        assert_eq!(validate_ui_language("ru_RU").unwrap(), "ru");
+        assert_eq!(normalize_formatting_region("ru", "system"), "system");
+        assert_eq!(normalize_formatting_region("en", "ru-RU"), "RU");
+        assert!(validate_formatting_region("RU").is_ok());
     }
 
     #[test]

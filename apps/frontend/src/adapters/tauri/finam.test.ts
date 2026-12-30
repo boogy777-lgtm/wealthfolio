@@ -30,3 +30,12 @@ it("sends an explicit symbol for live quotes and none for the simulator", async 
     ["finam_quote", { symbol: null }],
   ]);
 });
+
+it("keeps local M5 reads separate from network imports", async () => {
+  await finam.archive("SBER@MISX", "2026-12-28");
+  await finam.importM5("SBER@MISX", "2026-12-28");
+  expect(vi.mocked(invoke).mock.calls).toEqual([
+    ["finam_archive", { symbol: "SBER@MISX", day: "2026-12-28" }],
+    ["finam_import_m5", { symbol: "SBER@MISX", day: "2026-12-28" }],
+  ]);
+});

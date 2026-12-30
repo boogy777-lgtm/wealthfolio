@@ -13,6 +13,7 @@ import { ko } from "date-fns/locale/ko";
 import { pt } from "date-fns/locale/pt";
 import { ptBR } from "date-fns/locale/pt-BR";
 import { ro } from "date-fns/locale/ro";
+import { ru } from "date-fns/locale/ru";
 import { zhCN } from "date-fns/locale/zh-CN";
 import { zhTW } from "date-fns/locale/zh-TW";
 import { useLocalizationSettings } from "../components/formatting-provider";
@@ -40,6 +41,7 @@ const LANGUAGE_LOCALES: Record<string, Locale> = {
   es,
   pt: ptBR,
   ro,
+  ru,
   zh: zhCN,
   ja,
   ko,
@@ -57,6 +59,7 @@ const REGION_LOCALES: Record<string, Locale> = {
   BR: ptBR,
   PT: pt,
   RO: ro,
+  RU: ru,
   CN: zhCN,
   JP: ja,
   KR: ko,

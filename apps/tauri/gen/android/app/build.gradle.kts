@@ -34,12 +34,13 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.teymz.wealthfolio"
         // A separate Android sandbox keeps the clean WF-01 profile and APK intact.
+        val m5 = System.getenv("WF_M5_ARCHIVE") == "1"
         if (System.getenv("WF_SWARM_BENCH") == "1") {
-            applicationIdSuffix = ".swarm"
-            versionNameSuffix = "-swarm"
+            applicationIdSuffix = if (m5) ".swarm.m5" else ".swarm"
+            versionNameSuffix = if (m5) "-swarm-m5" else "-swarm"
         } else if (System.getenv("WF_FINAM_READONLY") == "1") {
-            applicationIdSuffix = ".finam"
-            versionNameSuffix = "-finam"
+            applicationIdSuffix = if (m5) ".finam.m5" else ".finam"
+            versionNameSuffix = if (m5) "-finam-m5" else "-finam"
         }
         minSdk = wealthfolioAndroidMinSdk
         targetSdk = 36

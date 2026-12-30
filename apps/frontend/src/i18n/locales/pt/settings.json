@@ -5,6 +5,14 @@
     "limit": "Desmarque uma página antes de escolher outra."
   },
   "finam": {
+    "archive": "Arquivo de velas M5",
+    "m5_symbol": "Símbolo M5",
+    "archive_info": "Salve um dia UTC neste perfil se seu plano permitir armazenamento local. Preços e volumes nas unidades do provedor. Calendário não verificado.",
+    "import_m5": "Baixar e salvar",
+    "read_m5": "Abrir arquivo",
+    "fetched": "Recebidas",
+    "stored": "Salvas",
+    "gaps": "Lacunas",
     "error_revoked": "Chave de API revogada.",
     "error_expired": "Sessão expirada.",
     "error_rights": "Sem acesso a esta função.",
@@ -1628,6 +1636,7 @@
       "austria": "Áustria",
       "romania": "Romênia",
       "bulgaria": "Bulgária",
+      "russia": "Rússia",
       "taiwan": "Taiwan"
     }
   },

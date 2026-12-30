@@ -5,6 +5,14 @@
     "limit": "다른 페이지를 먼저 선택 해제하세요."
   },
   "finam": {
+    "archive": "M5 캔들 보관함",
+    "m5_symbol": "M5 종목",
+    "archive_info": "요금제에서 로컬 저장을 허용하는 경우에만 UTC 기준 하루 데이터를 이 프로필에 저장하세요. 가격과 거래량은 공급자 단위입니다. 거래 일정은 확인되지 않았습니다.",
+    "import_m5": "다운로드 및 저장",
+    "read_m5": "보관함 열기",
+    "fetched": "수신",
+    "stored": "저장됨",
+    "gaps": "누락",
     "error_revoked": "API 키가 취소되었습니다.",
     "error_expired": "세션이 만료되었습니다.",
     "error_rights": "이 기능에 대한 권한이 없습니다.",
@@ -1569,7 +1577,8 @@
       "italy": "이탈리아",
       "austria": "오스트리아",
       "romania": "루마니아",
-      "bulgaria": "불가리아"
+      "bulgaria": "불가리아",
+      "russia": "러시아"
     }
   },
   "currencyFormats": {

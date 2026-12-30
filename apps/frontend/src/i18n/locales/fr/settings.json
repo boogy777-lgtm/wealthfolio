@@ -5,6 +5,14 @@
     "limit": "Décochez une page avant d’en sélectionner une autre."
   },
   "finam": {
+    "archive": "Historique M5",
+    "m5_symbol": "Symbole M5",
+    "archive_info": "Enregistrez une journée UTC dans ce profil si votre abonnement autorise le stockage local. Les prix et volumes utilisent les unités du fournisseur. Calendrier non vérifié.",
+    "import_m5": "Télécharger et enregistrer",
+    "read_m5": "Lire les archives",
+    "fetched": "Reçues",
+    "stored": "En mémoire",
+    "gaps": "Lacunes",
     "error_revoked": "Clé API révoquée.",
     "error_expired": "Session expirée.",
     "error_rights": "Accès refusé pour cette fonction.",
@@ -1628,7 +1636,8 @@
       "italy": "Italie",
       "austria": "Autriche",
       "romania": "Roumanie",
-      "bulgaria": "Bulgarie"
+      "bulgaria": "Bulgarie",
+      "russia": "Russie"
     }
   },
   "currencyFormats": {

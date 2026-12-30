@@ -17,6 +17,7 @@ import type { FinamStatus } from "@/adapters/tauri/finam";
 import { useBalancePrivacy } from "@/hooks/use-balance-privacy";
 import { QueryKeys } from "@/lib/query-keys";
 import { BackendError } from "@/lib/backend-error";
+import { FinamArchive } from "./finam-archive";
 import { SettingsHeader } from "../settings-header";
 
 const ERROR_KEYS: Record<string, string> = {
@@ -343,6 +344,20 @@ export function FinamPage() {
           )}
         </CardContent>
       </Card>
+      {status && (
+        <FinamArchive
+          key={status.readOnlyMode ? "live" : "demo"}
+          live={live}
+          canImport={
+            status.connected &&
+            status.quotesEnabled &&
+            status.delaySeconds != null &&
+            !pending &&
+            !waiting
+          }
+          onFailure={() => run(finam.status, "status")}
+        />
+      )}
       {status?.connected && status.accountEnabled && status.accounts.length > 0 && (
         <Card>
           <CardContent className="space-y-4 p-4">

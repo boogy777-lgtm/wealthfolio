@@ -41,8 +41,9 @@ Language is an **explicit, stored user setting** (`Settings.language`), not
 browser-detected. It is chosen during onboarding and in Settings → General, and
 persisted through the normal settings pipeline (stored per-device, like `theme`
 and `baseCurrency` — device-sync is not enabled for it). The settings provider
-applies it via `i18n.changeLanguage()` on load and on change. Default is `en`;
-missing keys in fr/de fall back to `en`.
+applies it via `i18n.changeLanguage()` on load and on change. New profiles
+default to `ru` on Android and `en` elsewhere. A saved language always wins.
+Missing keys fall back to `en` in every language.
 
 ## Maintenance (i18next-cli)
 

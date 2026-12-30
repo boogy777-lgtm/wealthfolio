@@ -5,6 +5,14 @@
     "limit": "Deseleziona una pagina prima di sceglierne un’altra."
   },
   "finam": {
+    "archive": "Archivio candele M5",
+    "m5_symbol": "Simbolo M5",
+    "archive_info": "Salva un giorno UTC nel profilo solo se il piano consente il salvataggio locale. Prezzi e volumi nelle unità del fornitore. Calendario non verificato.",
+    "import_m5": "Scarica e salva",
+    "read_m5": "Apri archivio",
+    "fetched": "Ricevute",
+    "stored": "Salvate",
+    "gaps": "Lacune",
     "error_revoked": "Chiave API revocata.",
     "error_expired": "Sessione scaduta.",
     "error_rights": "Accesso negato a questa funzione.",
@@ -1628,6 +1636,7 @@
       "austria": "Austria",
       "romania": "Romania",
       "bulgaria": "Bulgaria",
+      "russia": "Russia",
       "taiwan": "Taiwan"
     }
   },

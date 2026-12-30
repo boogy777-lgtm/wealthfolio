@@ -302,7 +302,7 @@ pub fn detect_addon_permissions(addon_files: &[AddonFile]) -> Vec<AddonPermissio
         (
             "quotes",
             "quotes",
-            vec!["update", "getHistory"],
+            vec!["update", "getHistory", "getCandles"],
             "Access to quote management",
         ),
         (

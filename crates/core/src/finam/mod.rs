@@ -8,10 +8,37 @@ mod transport;
 
 use crate::secrets::{SecretStore, FINAM_DEMO_KEY, FINAM_READONLY_KEY};
 use chrono::{DateTime, SecondsFormat, Utc};
+use rust_decimal::Decimal;
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
 use transport::{Mock, Op, Session};
 use zeroize::Zeroizing;
+
+/// A Finam M5 bar, with timestamp in UTC epoch seconds. No finality is implied.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Candle {
+    pub timestamp: i64,
+    pub open: Decimal,
+    pub high: Decimal,
+    pub low: Decimal,
+    pub close: Decimal,
+    pub volume: Decimal,
+}
+
+/// Opaque admission token, valid only for the issuing service and permission generation.
+#[derive(Clone, Debug)]
+pub struct CandleTicket {
+    service_id: uuid::Uuid,
+    generation: u64,
+    version: u64,
+}
+
+#[derive(Clone, Debug)]
+pub struct CandleBatch {
+    pub candles: Vec<Candle>,
+    pub ticket: CandleTicket,
+    pub delay_seconds: u32,
+}
 
 pub const DEMO_KEY: &str = "demo-readonly";
 type Result<T> = std::result::Result<T, Error>;
@@ -113,6 +140,7 @@ struct State {
 /// One instance belongs to one profile runtime. The mutex serializes refresh and admission.
 pub struct FinamService {
     state: Mutex<State>,
+    service_id: uuid::Uuid,
     store: Arc<dyn SecretStore>,
     profile: String,
     read_only: bool,
@@ -127,6 +155,7 @@ impl FinamService {
                 selection_version: uuid::Uuid::new_v4().to_string(),
                 ..State::default()
             }),
+            service_id: uuid::Uuid::new_v4(),
             store,
             profile,
             read_only: false,
@@ -434,6 +463,35 @@ impl FinamService {
         }
         Ok((s.generation, s.versions[0]))
     }
+    fn candle_ticket(&self, s: &State) -> CandleTicket {
+        CandleTicket {
+            service_id: self.service_id,
+            generation: s.generation,
+            version: s.versions[0],
+        }
+    }
+
+    /// Check again at the database queue's admission point; the caller must
+    /// also handle changes between this check and transaction commit.
+    pub fn check_candle_ticket(&self, ticket: &CandleTicket) -> Result<()> {
+        if ticket.service_id != self.service_id {
+            return Err(Error::Stale);
+        }
+        let s = self.lock()?;
+        if s.retired
+            || !s.connected
+            || !s.flags[0]
+            || (ticket.generation, ticket.version) != (s.generation, s.versions[0])
+            || !s
+                .session
+                .as_ref()
+                .is_some_and(|session| session.until > self.session_time())
+        {
+            return Err(Error::Stale);
+        }
+        Ok(())
+    }
+
     fn accept_quote(&self, ticket: (u64, u64)) -> Result<()> {
         let s = self.lock()?;
         self.check_quote(&s, ticket)
@@ -569,6 +627,47 @@ mod tests {
     fn service() -> FinamService {
         FinamService::new(Arc::new(Store::default()), "test".into())
     }
+    #[tokio::test]
+    async fn m5_demo_adjacent_ranges_and_ticket_invalidation() {
+        let svc = service();
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        svc.set_quotes(true).unwrap();
+        let from = chrono::DateTime::parse_from_rfc3339("2026-12-28T10:00:00Z")
+            .unwrap()
+            .timestamp();
+        let left = svc
+            .read_candles("ALFA@MISX", from, from + 900)
+            .await
+            .unwrap();
+        let right = svc
+            .read_candles("ALFA@MISX", from + 900, from + 1500)
+            .await
+            .unwrap();
+        assert_eq!(left.candles.len(), 3);
+        assert_eq!(right.candles.len(), 2);
+        assert_eq!(
+            left.candles
+                .iter()
+                .chain(&right.candles)
+                .map(|c| c.close.to_string())
+                .collect::<Vec<_>>(),
+            vec!["100", "100", "100", "104", "101"]
+        );
+        svc.check_candle_ticket(&left.ticket).unwrap();
+        svc.set_quotes(false).unwrap();
+        let count = svc.lock().unwrap().broker.counts.history;
+        assert!(matches!(
+            svc.read_candles("ALFA@MISX", from, from + 300).await,
+            Err(Error::Off)
+        ));
+        assert_eq!(svc.lock().unwrap().broker.counts.history, count);
+        svc.set_quotes(true).unwrap();
+        assert!(matches!(
+            svc.check_candle_ticket(&left.ticket),
+            Err(Error::Stale)
+        ));
+    }
+
     #[test]
     fn all_permissions_are_independent_and_account_is_explicit() {
         for mask in 0..8 {

@@ -5,6 +5,14 @@
     "limit": "先に他のページの選択を解除してください。"
   },
   "finam": {
+    "archive": "M5 ローソク足の履歴",
+    "m5_symbol": "M5 銘柄",
+    "archive_info": "契約でローカル保存が許可されている場合のみ、UTC の1日分をこのプロファイルに保存してください。価格と出来高は提供元の単位です。取引日程は未確認です。",
+    "import_m5": "ダウンロードして保存",
+    "read_m5": "履歴を開く",
+    "fetched": "受信",
+    "stored": "保存済み",
+    "gaps": "欠損",
     "error_revoked": "API キーが失効しました。",
     "error_expired": "セッションが切れました。",
     "error_rights": "この機能を使う権限がありません。",
@@ -1569,7 +1577,8 @@
       "italy": "イタリア",
       "austria": "オーストリア",
       "romania": "ルーマニア",
-      "bulgaria": "ブルガリア"
+      "bulgaria": "ブルガリア",
+      "russia": "ロシア"
     }
   },
   "currencyFormats": {

@@ -73,6 +73,7 @@ export const FUNCTION_DISPLAY_NAMES: Record<string, string> = {
   // QuotesAPI functions
   "quotes.update": "Update current prices",
   "quotes.getHistory": "View price history",
+  "quotes.getCandles": "Read local intraday candles",
 
   // PerformanceAPI functions
   "performance.calculateHistory": "Calculate performance history",

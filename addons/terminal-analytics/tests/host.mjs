@@ -11,7 +11,7 @@ const { chromium } = createRequire(join(repo, 'package.json'))('@playwright/test
 const load = name => JSON.parse(readFileSync(name,'utf8'));
 const version = load(join(repo,'package.json')).version;
 const data = load(join(runtime,version+'.json'));
-const zip = readFileSync('dist/terminal-analytics-0.2.0.zip');
+const zip = readFileSync('dist/terminal-analytics-0.3.0.zip');
 const unpacked = unzipSync(zip);
 assert.equal(data.files.find(f=>f.isMain).content, strFromU8(unpacked['dist/addon.js']));
 const daily = load(join(runtime,'daily-'+version+'.json'));
@@ -61,6 +61,15 @@ await page.addInitScript(({data,daily})=>{
     window.requestLog.push(cmd);
     if(cmd==='list_installed_addons') return [{metadata:data.metadata,filePath:'demo'}];
     if(cmd==='get_quote_history') return p.symbol===daily[0].assetId ? daily : [];
+    if(cmd==='finam_archive' && p.symbol==='ALFA@MISX' && p.day==='2026-12-28') {
+      const t=Date.parse(p.day+'T10:00:00Z')/1000;
+      return {
+        series:{source:'DEMO', instrument:p.symbol, venue:'MISX', interval:'M5', price_kind:'trades', adjustment:'as-received'},
+        rows:[100,100,100,104,101].map((n,i)=>({revision:1,candle:{
+          start:t+i*300,end:t+(i+1)*300,state:'closed',close:String(n),price_unit:'RUB',
+        }})),gaps:[],
+      };
+    }
     if(p.addonId!==data.metadata.id) throw new Error('add-on id');
     if(cmd==='load_addon_for_runtime') return data;
     if(cmd==='get_addon_storage_item') return localStorage.getItem('mock:'+p.key);
@@ -106,7 +115,7 @@ try {
   await page.goto(origin+'/dashboard');
   await pin.waitFor({state:'visible'});
   const checkHost=await page.evaluate(()=>({routes:routes.length,links:links.length,checked,online:navigator.onLine}));
-  assert.deepEqual(checkHost,{routes:19,links:1,checked:{valid:true,warnings:[],errors:[],compatible:true},online:false});
+  assert.deepEqual(checkHost,{routes:20,links:1,checked:{valid:true,warnings:[],errors:[],compatible:true},online:false});
   assert.equal(await page.locator('nav').getByText('Holdings').count(),0);
   await page.evaluate(()=>window.testPin(false));
   await page.locator('nav').getByText('Holdings').waitFor();
@@ -125,6 +134,16 @@ try {
   assert.deepEqual(registrations.map(x=>x.routeId).sort(),data.metadata.contributes.routes.map(x=>x.id).sort());
   assert.equal(await frame.locator('[data-testid^=open-bt-]').count(),12);
   await shot('catalog');
+  await go('open-m5','m5');
+  await click('demo-m5');
+  assert(!(await page.evaluate(()=>requestLog)).includes('finam_archive'));
+  await click('read-m5'); await target('m5-result').waitFor();
+  await requireText('m5',/101,5/); await requireText('m5',/101,666667/);
+  assert.equal((await page.evaluate(()=>requestLog)).filter(c=>c==='finam_archive').length,1);
+  await shot('m5');
+  await target('m5-symbol').fill('SBER@MISX');
+  assert.equal(await target('m5-result').count(),0);
+  await go('back','catalog');
   await go('open-events','events');
   await shot('events'); await click('filter-up');
   await go('event-3','basis');
@@ -222,6 +241,11 @@ try {
   await frame.getByRole('alert').waitFor();
   await requireText('daily', /quotes.getHistory/);
   assert(!(await page.evaluate(()=>requestLog)).includes('get_quote_history'));
+  await go('back','catalog'); await go('open-m5','m5');
+  await click('demo-m5'); await click('read-m5');
+  await frame.getByRole('alert').waitFor();
+  await requireText('m5',/quotes.getCandles/);
+  assert(!(await page.evaluate(()=>requestLog)).includes('finam_archive'));
   await go('back','catalog'); await go('open-events','events');
   await go('event-3','basis'); await go('open-candle','candle');
   await go('back','basis'); await go('back','events'); await go('back','catalog');

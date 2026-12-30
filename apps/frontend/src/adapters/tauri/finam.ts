@@ -1,3 +1,4 @@
+import type { HostAPI } from "@wealthfolio/addon-sdk";
 import { BackendError } from "@/lib/backend-error";
 import { invoke } from "./core";
 
@@ -21,7 +22,14 @@ export interface FinamStatus {
   } | null;
 }
 
+type CandlePage = Awaited<ReturnType<NonNullable<HostAPI["quotes"]["getCandles"]>>>;
 export const finam = {
+  archive: (symbol: string, day: string) => invoke<CandlePage>("finam_archive", { symbol, day }),
+  importM5: (symbol: string, day: string) =>
+    invoke<{ inserted: number; corrected: number; unchanged: number }>("finam_import_m5", {
+      symbol,
+      day,
+    }),
   status: () => invoke<FinamStatus>("finam_status"),
   connect: async (reuse: boolean, key?: string) => {
     if (!reuse && !key?.trim()) throw new BackendError("invalid_input");

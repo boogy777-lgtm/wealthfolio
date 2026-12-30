@@ -292,7 +292,7 @@ impl SettingsRepositoryTrait for SettingsRepository {
                     GAIN_COLORS_KEY => DEFAULT_GAIN_COLORS,
                     "theme" => "light",
                     "font" => DEFAULT_FONT,
-                    "language" => "en",
+                    "language" => wealthfolio_core::settings::DEFAULT_UI_LANGUAGE,
                     "timezone" => "",
                     "onboarding_completed" => "false",
                     "auto_update_check_enabled" => "true",
@@ -372,6 +372,34 @@ mod tests {
         let pool = create_pool(&db_path).unwrap();
         let writer = spawn_writer((*pool).clone()).unwrap();
         (SettingsRepository::new(pool, writer), dir)
+    }
+
+    #[tokio::test]
+    async fn saved_language_overrides_platform_default_and_stays_local() {
+        use crate::schema::sync_outbox;
+        let (repo, _dir) = setup().await;
+        let default = if cfg!(target_os = "android") {
+            "ru"
+        } else {
+            "en"
+        };
+        assert_eq!(repo.get_settings().unwrap().language, default);
+        assert_eq!(repo.get_setting("language").unwrap(), default);
+
+        for language in ["ru", "fr", "en"] {
+            let update = serde_json::from_value(json!({"language": language})).unwrap();
+            repo.update_settings(&update).await.unwrap();
+            let region = serde_json::from_value(json!({"formattingRegion": "RU"})).unwrap();
+            repo.update_settings(&region).await.unwrap();
+            let loaded = repo.get_settings().unwrap();
+            assert_eq!(loaded.language, language);
+            assert_eq!(loaded.formatting_region, "RU");
+            assert_eq!(repo.get_setting("language").unwrap(), language);
+        }
+
+        let mut conn = get_connection(&repo.pool).unwrap();
+        let outbox: i64 = sync_outbox::table.count().get_result(&mut conn).unwrap();
+        assert_eq!(outbox, 0, "Language and region stay on this device");
     }
 
     #[tokio::test]

@@ -234,7 +234,7 @@ it("requires a fresh key after deletion and respects unavailable rights on recon
   show();
   fireEvent.click(await screen.findByRole("button", { name: "Connect Finam" }));
   expect(api.connect).toHaveBeenCalledExactlyOnceWith(true, undefined);
-  expect(await screen.findByRole("switch", { name: "Latest quotes" })).toHaveAttribute(
+  expect(await screen.findByRole("switch", { name: "Quotes and history" })).toHaveAttribute(
     "data-disabled",
   );
   expect(screen.getByRole("switch", { name: "Account snapshot" })).toHaveAttribute("data-disabled");
