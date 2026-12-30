@@ -2,6 +2,7 @@ import { isValuationComplete } from "@/lib/valuation";
 import { useTranslation } from "react-i18next";
 import { formatZonedDateKey } from "@/features/spending/lib/timezone";
 import { calculatePerformanceSummary } from "@/adapters";
+import { M5Summary } from "@/features/finam/m5-result";
 import { HistoryChart } from "@/components/history-chart";
 import { useHapticFeedback } from "@/hooks";
 import { useCurrentValuation } from "@/hooks/use-current-account-valuations";
@@ -192,6 +193,7 @@ export function DashboardContent({
   return (
     <div className="flex min-h-full flex-col">
       <div className="px-4 pt-2 pb-6 md:px-6 md:pb-2 lg:px-8">
+        <M5Summary />
         <div className="min-w-0">
           {scope.type === "portfolio" && scopeLabel && (
             <p className="text-muted-foreground mb-1 truncate text-xs" title={scopeLabel}>

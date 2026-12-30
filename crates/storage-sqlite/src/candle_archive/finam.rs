@@ -129,15 +129,15 @@ impl M5Day {
     }
 
     pub fn read(self, repo: &CandleArchive) -> Result<ArchivePage> {
-        let rows = repo.read(&self.key, self.start, self.end)?;
-        let gaps = repo
-            .coverage(&self.key, self.start, self.end)?
+        let view = repo.view(&self.key, self.start, self.end, None)?;
+        let gaps = view
+            .coverage
             .into_iter()
             .filter(|s| s.status == "gap")
             .collect();
         Ok(ArchivePage {
             series: self.key,
-            rows,
+            rows: view.rows,
             gaps,
         })
     }

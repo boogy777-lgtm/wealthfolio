@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["addons/terminal-analytics/kernel"]
 members = [
     "apps/tauri",
     "apps/server",

@@ -35,7 +35,12 @@ android {
         applicationId = "com.teymz.wealthfolio"
         // A separate Android sandbox keeps the clean WF-01 profile and APK intact.
         val m5 = System.getenv("WF_M5_ARCHIVE") == "1"
-        if (System.getenv("WF_SWARM_BENCH") == "1") {
+        val recovery = System.getenv("WF_SWARM_005")
+        if (recovery == "debug" || recovery == "release") {
+            require(System.getenv("WF_SWARM_BENCH") == "1" && System.getenv("WF_FINAM_READONLY") != "1")
+            applicationIdSuffix = ".swarm.recovery.$recovery"
+            versionNameSuffix = "-recovery-$recovery"
+        } else if (System.getenv("WF_SWARM_BENCH") == "1") {
             applicationIdSuffix = if (m5) ".swarm.m5" else ".swarm"
             versionNameSuffix = if (m5) "-swarm-m5" else "-swarm"
         } else if (System.getenv("WF_FINAM_READONLY") == "1") {

@@ -14,10 +14,12 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { finam } from "@/adapters";
 import type { FinamStatus } from "@/adapters/tauri/finam";
+import { useM5 } from "@/features/finam/m5-context";
 import { useBalancePrivacy } from "@/hooks/use-balance-privacy";
 import { QueryKeys } from "@/lib/query-keys";
 import { BackendError } from "@/lib/backend-error";
 import { FinamArchive } from "./finam-archive";
+import { FinamM5 } from "./finam-m5";
 import { SettingsHeader } from "../settings-header";
 
 const ERROR_KEYS: Record<string, string> = {
@@ -59,6 +61,8 @@ export function FinamPage() {
   const [pending, setPending] = useState<Operation | null>(null);
   const [sample, setSample] = useState("");
   const request = useRef({ sequence: 0 }).current;
+  const sessionRevision = useM5()?.sessionRevision;
+  const observed = useRef(sessionRevision);
   const keyInput = useRef<HTMLInputElement | null>(null);
   const symbolInput = useRef<HTMLInputElement>(null);
   const attachKeyInput = useCallback((input: HTMLInputElement | null) => {
@@ -122,6 +126,14 @@ export function FinamPage() {
       request.sequence++;
     };
   }, [run, request]);
+
+  // An authorized automatic run can reconnect the demo session on cold open.
+  useEffect(() => {
+    if (observed.current === sessionRevision || pending) return;
+    observed.current = sessionRevision;
+    if (sessionRevision && status && !status.readOnlyMode && !status.connected)
+      void run(finam.status, "status");
+  }, [sessionRevision, status, pending, run]);
 
   const retryAt = status?.retryAt;
   const retryTime = Date.parse(retryAt ?? "");
@@ -344,6 +356,12 @@ export function FinamPage() {
           )}
         </CardContent>
       </Card>
+      {status && !live && (
+        <FinamM5
+          allowed={status.connected && status.quotesEnabled && status.delaySeconds != null}
+          locked={!!pending || waiting}
+        />
+      )}
       {status && (
         <FinamArchive
           key={status.readOnlyMode ? "live" : "demo"}

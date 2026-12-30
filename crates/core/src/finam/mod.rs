@@ -4,6 +4,7 @@ mod live;
 mod live_tests;
 pub mod provider;
 mod rest;
+pub use rest::parse_bars as decode_m5_page;
 mod transport;
 
 use crate::secrets::{SecretStore, FINAM_DEMO_KEY, FINAM_READONLY_KEY};
@@ -463,6 +464,24 @@ impl FinamService {
         }
         Ok((s.generation, s.versions[0]))
     }
+    /// Admit a page supplied by the offline M5 simulator. No quote, history or
+    /// account request is made just to obtain a permission generation.
+    pub fn demo_candle_ticket(&self, symbol: &str) -> Result<CandleTicket> {
+        if self.is_read_only_build() {
+            return Err(Error::Off);
+        }
+        if !matches!(symbol, "ALFA@MISX" | "BETA@MISX") {
+            return Err(Error::Input);
+        }
+        let ticket = self.quote_ticket()?;
+        let s = self.lock()?;
+        self.check_quote(&s, ticket)?;
+        if let Some(at) = s.retry_at.filter(|at| *at > self.session_time()) {
+            return Err(Error::Rate(at));
+        }
+        Ok(self.candle_ticket(&s))
+    }
+
     fn candle_ticket(&self, s: &State) -> CandleTicket {
         CandleTicket {
             service_id: self.service_id,
@@ -627,6 +646,25 @@ mod tests {
     fn service() -> FinamService {
         FinamService::new(Arc::new(Store::default()), "test".into())
     }
+    #[test]
+    fn recovery_admission_does_not_read_or_grant_history() {
+        let mut svc = service();
+        svc.connect(Some(DEMO_KEY.into())).unwrap();
+        assert!(svc.demo_candle_ticket("ALFA@MISX").is_err());
+        svc.set_quotes(true).unwrap();
+        assert!(svc.demo_candle_ticket("OTHER@MISX").is_err());
+        let ticket = svc.demo_candle_ticket("BETA@MISX").unwrap();
+        svc.check_candle_ticket(&ticket).unwrap();
+        assert_eq!(svc.lock().unwrap().broker.counts.history, 0);
+        svc.set_quotes(false).unwrap();
+        assert!(svc.check_candle_ticket(&ticket).is_err());
+        svc.read_only = true;
+        assert!(matches!(
+            svc.demo_candle_ticket("ALFA@MISX"),
+            Err(Error::Off)
+        ));
+    }
+
     #[tokio::test]
     async fn m5_demo_adjacent_ranges_and_ticket_invalidation() {
         let svc = service();

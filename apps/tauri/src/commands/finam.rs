@@ -28,14 +28,22 @@ pub async fn finam_status(profile: ProfileAccess) -> Result<Status, String> {
     profile.finam.status().map_err(public_error)
 }
 #[tauri::command]
-pub async fn finam_connect(profile: ProfileAccess, key: Option<String>) -> Result<Status, String> {
+pub async fn finam_connect(
+    profile: ProfileAccess,
+    key: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<Status, String> {
     {
         let _guard = profile.finam_transition.lock().await;
         let context = profile
             .context()
             .map_err(|_| "internal_error".to_string())?;
+        super::finam_m5::revoke(&profile, &app).await?;
         // Never allow a reconnect to inherit an enabled database preference.
         update_quotes(&context, false).await?;
+        if !profile.finam.is_read_only_build() {
+            return profile.finam.connect(key).map_err(public_error);
+        }
     }
     profile
         .finam
@@ -45,6 +53,7 @@ pub async fn finam_connect(profile: ProfileAccess, key: Option<String>) -> Resul
 }
 #[tauri::command]
 pub async fn finam_set_permissions(
+    app: tauri::AppHandle,
     profile: ProfileAccess,
     quotes: bool,
     stream: bool,
@@ -59,14 +68,15 @@ pub async fn finam_set_permissions(
         .validate_permissions(quotes, stream, account)
         .map_err(public_error)?;
     let previous = service.permissions().map_err(public_error)?;
+    if !quotes {
+        profile.m5.invalidate(None);
+        service.set_quotes(false).map_err(public_error)?;
+        super::finam_m5::revoke(&profile, &app).await?;
+    }
     if previous[0] == quotes {
         return service
             .set_permissions(quotes, stream, account)
             .map_err(public_error);
-    }
-    // Stop access first on revocation. A failed write must never grant access.
-    if !quotes {
-        service.set_quotes(false).map_err(public_error)?;
     }
     if let Err(error) = update_quotes(&context, quotes).await {
         // The store may have committed before client refresh failed.
@@ -111,17 +121,22 @@ pub async fn finam_refresh_account(
         .map_err(public_error)
 }
 #[tauri::command]
-pub async fn finam_disconnect(profile: ProfileAccess) -> Result<Status, String> {
+pub async fn finam_disconnect(
+    profile: ProfileAccess,
+    app: tauri::AppHandle,
+) -> Result<Status, String> {
     let _guard = profile.finam_transition.lock().await;
     let context = profile
         .context()
         .map_err(|_| "internal_error".to_string())?;
     let status = profile.finam.disconnect().map_err(public_error);
+    let recovery = super::finam_m5::revoke(&profile, &app).await;
     let persisted = update_quotes(&context, false).await;
+    recovery?;
     status.and_then(|status| persisted.map(|_| status))
 }
 #[tauri::command]
-pub async fn finam_delete(profile: ProfileAccess) -> Result<Status, String> {
+pub async fn finam_delete(profile: ProfileAccess, app: tauri::AppHandle) -> Result<Status, String> {
     let _guard = profile.finam_transition.lock().await;
     let context = profile
         .context()
@@ -129,7 +144,9 @@ pub async fn finam_delete(profile: ProfileAccess) -> Result<Status, String> {
     // A keychain failure must not skip disabling the provider. Both operations
     // are idempotent and can be repeated after an interrupted deletion.
     let status = profile.finam.delete().map_err(public_error);
+    let recovery = super::finam_m5::revoke(&profile, &app).await;
     let persisted = update_quotes(&context, false).await;
+    recovery?;
     status.and_then(|status| persisted.map(|_| status))
 }
 #[tauri::command]
